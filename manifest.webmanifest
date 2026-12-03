@@ -1,0 +1,17 @@
+{
+  "name": "Crowns and Swords",
+  "short_name": "Crowns",
+  "description": "A medieval dynasty strategy game on a parchment globe, beginning in 1066.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#2a130c",
+  "theme_color": "#2a130c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

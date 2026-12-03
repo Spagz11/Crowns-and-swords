@@ -17,6 +17,10 @@ plausible one is generated.
   houses — for life (the Doge) or for a fixed term (Genoa and Pisa: 4 years; Iceland's Lawspeaker: 3).
 - **The Papacy** is elected by a conclave of cardinals (Hildebrand, Desiderius, Odo of Châtillon, …);
   a new pope takes a regnal name.
+- **The Holy Roman Empire** is elective: on the emperor's death the dukes of the Empire and the archbishops
+  of Mainz, Cologne and Trier vote. The emperor's heir is favoured but an unpopular heir can lose; the losing
+  dynasty keeps part of its lands. An emperor can have his heir elected King of the Romans in his lifetime.
+- **Military orders** (Teutonic, Livonian) elect a Grand Master from their knights.
 
 Any player can interfere in any election: **fund** a candidate's campaign, **bribe** electors, **smear**
 a rival, or — in the state you lead — **rig** the vote outright. Bribes, smears and rigging can be exposed.
@@ -26,20 +30,43 @@ When you play a republic you follow the state: whoever wins the vote becomes you
 
 Throne claims (pressable even by a vassal, as William does), conquest / holy / claim / independence wars,
 mercenaries, marriage alliances, opinions, murder and sway schemes, partition succession, vassal revolts,
-title creation, random events.
+title creation, decisions (feasts, pilgrimages, tournaments, cathedrals, crusades, emergency taxes),
+about thirty random events, save/load, touch controls.
 
 ## Play
 
-Open `dist/index.html` in a browser — it is a single self-contained file.
+**In a browser:** https://spagz11.github.io/crowns-and-swords/ (GitHub Pages; see below if it isn't live yet).
+Or download `index.html` and open it — it is a single self-contained file.
+
+**As an app on your phone's Home Screen:** open the link above in Safari (iPhone/iPad) or Chrome (Android),
+then *Share → Add to Home Screen* (iPhone) or *⋮ → Install app / Add to Home screen* (Android).
+It opens full-screen like a native app, works offline after the first visit, and saves your game on the device
+(each January and whenever you leave the app; *Menu → Save* saves at any time).
+
+### Turning on GitHub Pages
+
+In the repository on GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch →
+Branch: `main`, folder `/ (root)`** (or `/docs` — both contain the game). Save, wait a minute, and the
+game is live at the address above. Every push to `main` updates it.
 
 ## Build
 
 ```bash
 npm install
-node build.mjs
+node build.mjs            # writes index.html, sw.js, manifest.webmanifest, icons/ to ., docs/ and dist/
+node scripts/make-icons.js  # only if you change the icon (needs Playwright)
 ```
 
-The build inlines the game sources (`src/`), the map libraries (d3-geo, topojson-client) and the Natural Earth land data (world-atlas) into `dist/index.html`.
+## History
+
+Countries the player doesn't control try to follow their real paths (`src/timeline.js`): historical rulers die
+when they really did, wars of conquest are launched in the right years and retried until they succeed or the
+moment passes (the Norman Conquest, Manzikert, Toledo, the Almoravids and Almohads, the Reconquista, the
+Crusades, Saladin, the Mongols, the Ottomans, the Hundred Years' War, the Fall of Constantinople…), new states
+rise (Rum, Portugal, Novgorod, Serbia, Bulgaria, the Teutonic Order, the Golden Horde, Delhi, Vijayanagara…),
+crowns are created, and the Black Death sweeps the world in 1347. Nothing is guaranteed: wars can be lost, and
+once the player conquers or protects a target, history diverges. When the player's own realm is due to make
+a historical choice (a new title, independence, a change of faith, a call to crusade) it is offered as an event.
 
 ## Source layout
 
@@ -47,7 +74,11 @@ The build inlines the game sources (`src/`), the map libraries (d3-geo, topojson
 | --- | --- |
 | `src/data.js` | Cultures, faiths, names, traits, terrain regions, rivers, sea labels |
 | `src/history.js` | The 1066 scenario: realms, rulers, families, claims, republics, real place names |
-| `src/politics.js` | Scenario loader, elections, conclaves, election tampering |
+| `src/timeline.js` | The historical timeline 1066–1453 and the real death dates of 1066's characters |
+| `src/politics.js` | Scenario loader, elections (republics, conclave, imperial), tampering, decisions |
+| `src/chronicle.js` | The history engine that runs the timeline, crusades, new states, the Black Death |
+| `src/save.js` | Saving and loading (IndexedDB) |
+| `public/` | App manifest, service worker and icons |
 | `src/world.js` | Parchment texture painting and procedural county generation on real coastlines |
 | `src/sim.js` | Characters, dynasties, succession, opinion, war, schemes, AI, events |
 | `src/render.js` | Orthographic globe renderer, political overlay, camera |

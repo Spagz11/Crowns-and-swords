@@ -1,5 +1,5 @@
 // ============================================================================
-//  Crown & Lineage — static game data
+//  Crowns and Swords — static game data
 // ============================================================================
 'use strict';
 
@@ -343,5 +343,5 @@ const TIERS = [
   { key: 'county',  name: 'County',  ruler: ['Count', 'Countess'],   min: 1,  prestige: 0.5 },
   { key: 'duchy',   name: 'Duchy',   ruler: ['Duke', 'Duchess'],     min: 4,  prestige: 1.0, cost: { gold: 150, prestige: 200 } },
   { key: 'kingdom', name: 'Kingdom', ruler: ['King', 'Queen'],       min: 12, prestige: 2.0, cost: { gold: 400, prestige: 600 } },
-  { key: 'empire',  name: 'Empire',  ruler: ['Emperor', 'Empress'],  min: 32, prestige: 3.5, cost: { gold: 900, prestige: 1500 } },
+  { key: 'empire',  name: 'Empire',  ruler: ['Emperor', 'Empress'],  min: 45, prestige: 3.5, cost: { gold: 900, prestige: 1500 } },
 ];

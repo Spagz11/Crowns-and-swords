@@ -2,6 +2,12 @@
 //  Boot
 // ============================================================================
 'use strict';
+// Offline support and "Add to Home Screen" when served from a web host (not inside a sandboxed preview).
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+window.addEventListener('pagehide', () => { if (typeof saveGame === 'function') saveGame(true); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && typeof saveGame === 'function') saveGame(true); });
 (async function boot() {
   const msg = t => { document.getElementById('loadmsg').textContent = t; };
   try {

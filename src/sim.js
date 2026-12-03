@@ -70,10 +70,13 @@ function fullName(c) {
 function titleOf(c) {
   if (c.tier < 0 || !c.title) return c.female ? 'Lady' : 'Lord';
   if (c.rank) return c.rank[c.female ? 1 : 0];
+  const fr = FAITH_RANKS[FAITHS[c.faith].family]; if (fr) return fr[c.tier][c.female ? 1 : 0];
   return TIERS[c.tier].ruler[c.female ? 1 : 0];
 }
 function styledName(c) { return c.tier >= 0 ? `${titleOf(c)} ${c.name}` : c.name; }
-function realmTitle(c) { return c.tier >= 0 ? (c.realmName || `${TIERS[c.tier].name} of ${c.title}`) : 'Unlanded'; }
+function styleRealm(tier, title) { return /[^u]s$/.test(title) && !/(ss|is|os)$|States$/.test(title) ? `${title.slice(0, -1)} ${TIERS[tier].name}` : `${TIERS[tier].name} of ${title}`; }
+function realmTitle(c) { return c.tier >= 0 ? (c.realmName || styleRealm(c.tier, c.title)) : 'Unlanded'; }
+const FAITH_RANKS = { islam: [['Emir', 'Emira'], ['Emir', 'Emira'], ['Sultan', 'Sultana'], ['Sultan', 'Sultana']], dharmic: [['Raja', 'Rani'], ['Raja', 'Rani'], ['Maharaja', 'Maharani'], ['Maharajadhiraja', 'Maharani']], pagan: [['Chieftain', 'Chieftess'], ['Prince', 'Princess'], ['Khan', 'Khatun'], ['Khagan', 'Khatun']] };
 
 function comeOfAge(c, init) {
   if (c.adultDone) return; c.adultDone = true;
@@ -83,8 +86,11 @@ function comeOfAge(c, init) {
   const focus = c.eduFocus || pick(['dip', 'mar', 'stw', 'int', 'lrn']);
   const r = rand() + (c.cong.includes('genius') ? 0.4 : c.cong.includes('quick') ? 0.2 : c.cong.includes('dull') ? -0.3 : 0) + (c.eduBonus || 0);
   c.edu = { stat: focus, lvl: r < 0.25 ? 0 : r < 0.65 ? 1 : r < 0.92 ? 2 : 3 };
-  if (!init && c.host === G.player) addLog(`${c.name} has come of age as a ${EDUCATIONS[focus][c.edu.lvl]}.`, [c.id], 'family');
+  if (!init && c.host === G.player) addLog(`${c.name} has come of age as ${aOrAn(EDUCATIONS[focus][c.edu.lvl])}.`, [c.id], 'family');
 }
+// Death causes read after "has died …": phrases like "murdered at Zamora" stand alone, others take "of".
+const deathText = cause => /^(of|in|at|on|by|murdered|killed|executed|poisoned|drowned|trampled|betrayed|fighting|while|after|from|struck|stabbed)\b/.test(cause) ? cause : 'of ' + cause;
+const aOrAn = w => (/^[AEIOU]/i.test(w) ? 'an ' : 'a ') + w;
 function stat(c, k) {
   let v = c.base[k];
   for (const t of c.traits) v += TRAITS[t][k] || 0;
@@ -112,7 +118,11 @@ function setHolder(pid, cid) {
   p.holder = cid; p.occupier = -1; p.siege = 0;
   if (cid >= 0) { const c = C(cid); c.holdings.push(pid); if (c.capital < 0) c.capital = pid; c.claims = c.claims.filter(x => x !== pid); if (c.tier < 0) { c.tier = 0; c.title = c.title || P()[c.capital].name; } }
   G.dirty = true;
-  if (prev && prev.id !== cid && prev.holdings.length === 0 && alive(prev)) onLandless(prev);
+  if (prev && prev.id !== cid && prev.holdings.length === 0 && alive(prev)) {
+    // whoever takes the last county inherits the realm's place in history
+    if (cid >= 0 && prev.hkeys && prev.hkeys.length) { const t = topOf(C(cid)); t.hkeys = [...new Set([...(t.hkeys || []), ...prev.hkeys])]; prev.hkeys = []; }
+    onLandless(prev);
+  }
 }
 function onLandless(o) {
   const vs = G.chars.filter(x => alive(x) && x.liege === o.id && x.holdings.length);
@@ -124,11 +134,11 @@ function onLandless(o) {
   }
   for (const v of vs) v.liege = o.liege;
   if (o.liege >= 0) o.host = o.liege;
-  o.tier = -1; o.liege = -1; o.capital = -1;
+  o.tier = -1; o.liege = -1; o.capital = -1; o.title = null; o.realmName = null; o.rank = null; o.hkeys = [];
   if (o.id === G.player) {
     const kin = G.playerDyn >= 0 && G.chars.filter(x => alive(x) && isRuler(x) && x.dyn === G.playerDyn && x.id !== o.id).sort((a, b) => topOf(b).tier - topOf(a).tier || b.holdings.length - a.holdings.length)[0];
     if (kin) { G.player = kin.id; addLog(`${fullName(o)} has lost every county. House ${G.dyns[o.dyn].name} endures through ${fullName(kin)}, whom you now play.`, [kin.id], 'bad', true); }
-    else endGame(`${fullName(o)} has lost every last county. Landless, House ${G.dyns[o.dyn]?.name || ''} fades from the chronicles.`);
+    else endGame(`${fullName(o)} has lost every last county. Landless, ${o.dyn >= 0 ? 'House ' + G.dyns[o.dyn].name : 'your line'} fades from the chronicles.`);
   }
 }
 function makeRuler(c, provs, tier, liege) {
@@ -142,6 +152,7 @@ function freshColor() {
   return best;
 }
 const isRuler = c => alive(c) && c.holdings.length > 0;
+const isHolySee = c => c.rep != null && G.reps[c.rep] && G.reps[c.rep].kind === 'conclave';
 const independent = c => isRuler(c) && c.liege < 0;
 
 function refreshRealms() {
@@ -157,9 +168,15 @@ function refreshRealms() {
     let h = C(p.holder), g = 0; G.levyMax.set(h.id, (G.levyMax.get(h.id) || 0) + p.dev * 55 * (h.gov === 'republic' ? 1.8 : 1)); // republics hire mercenaries
     while (h.liege >= 0 && g++ < 10) { h = C(h.liege); G.levyMax.set(h.id, (G.levyMax.get(h.id) || 0) + p.dev * 33); }
   }
+  G.vassalsOf = new Map(); G.keyHolder = new Map();
+  for (const c of G.chars) {
+    if (!isRuler(c)) continue;
+    if (c.liege >= 0 && !isRuler(C(c.liege))) { c.liege = -1; if (!c.color) c.color = freshColor(); G.dirty = true; }
+    if (c.liege >= 0) { if (!G.vassalsOf.has(c.liege)) G.vassalsOf.set(c.liege, []); G.vassalsOf.get(c.liege).push(c.id); }
+    if (c.bonusLevy) { G.levyMax.set(c.id, (G.levyMax.get(c.id) || 0) + c.bonusLevy); const t = topOf(c); if (t.id !== c.id) G.levyMax.set(t.id, (G.levyMax.get(t.id) || 0) + c.bonusLevy * 0.6); }
+    for (const k of c.hkeys || []) { const cur = G.keyHolder.get(k); if (cur == null || (C(cur).liege >= 0 && c.liege < 0)) G.keyHolder.set(k, c.id); }
+  }
   for (const [id, R] of G.realms) R.levyMax = Math.round(G.levyMax.get(id) || 0);
-  G.vassalsOf = new Map();
-  for (const c of G.chars) if (isRuler(c) && c.liege >= 0) { if (!G.vassalsOf.has(c.liege)) G.vassalsOf.set(c.liege, []); G.vassalsOf.get(c.liege).push(c.id); }
   for (const [id, R] of G.realms) {
     let la = 0, lo = 0; for (const p of R.provs) { la += prov[p].lat; lo += prov[p].lon; }
     la /= R.provs.length; lo /= R.provs.length;
@@ -212,6 +229,7 @@ function opinion(a, b) {
     if (has(b, 'just')) add(10, 'Just liege'); if (has(b, 'arbitrary')) add(-10, 'Arbitrary liege');
     if (has(a, 'ambitious')) add(-15, 'Ambitious vassal'); if (has(a, 'content')) add(10, 'Content vassal');
     add(Math.round(clamp(b.prestige / 150, 0, 15)), 'Liege prestige');
+    const size = G.realms.get(b.id)?.provs.length || 0; if (size > 25) add(-Math.floor((size - 25) / 5), 'Realm too vast to govern');
     const over = b.holdings.length - demesneLimit(b); if (over > 0) add(-5 * over, 'Liege hoards land');
   }
   add(Math.round(stat(b, 'dip') / 2), 'Diplomacy');
@@ -398,8 +416,11 @@ function tick() {
   if (G.dirty) refreshRealms();
   // levy regen
   for (const [id, mx] of G.levyMax) { const c = C(id); if (!alive(c)) continue; c.levy = Math.min(mx, c.levy + mx * (atWar(id) ? 0.012 : 0.05)); }
+  histTick();
+  if (G.t % 12 === 0) for (const c of G.chars) if (c.bonusLevy && alive(c)) { c.bonusLevy = Math.round(c.bonusLevy * 0.96); if (c.bonusLevy < 200) c.bonusLevy = 0; }
+  if (G.dirty) refreshRealms();
   playerEvents();
-  if (yearOf(G.t) >= 1453) endGame('The age has ended.');
+  if (yearOf(G.t) >= 1454) endGame('The year 1453 has passed: Constantinople has fallen or endured, and the Middle Ages draw to a close.');
 }
 
 function income(c) {
@@ -456,7 +477,7 @@ function die(c, cause) {
   const important = c.id === G.player || involvesPlayer([c.id]) || (independent(c) && c.tier >= 2);
   c.died = now(); c.deathCause = cause;
   if (c.spouse != null) { const s = C(c.spouse); if (s.spouse === c.id) s.spouse = null; }
-  if (important) addLog(`${styledName(c)} ${G.dyns[c.dyn]?.name || ''} has died of ${cause}, aged ${age(c)}.`, [c.id], 'death', c.id === G.player || c.host === G.player);
+  if (important) addLog(`${styledName(c)}${c.dyn >= 0 ? ' ' + G.dyns[c.dyn].name : ''} has died ${deathText(cause)}, aged ${age(c)}.`, [c.id], 'death', c.id === G.player || c.host === G.player);
   if (c.scheme) c.scheme = null;
   if (wasRuler) succession(c);
   // orphaned courtiers move to the heir or a living parent
@@ -478,7 +499,7 @@ function heirsOf(c) {
   return [];
 }
 function succession(c) {
-  if (c.rep != null && G.reps[c.rep]) { const w = holdElection(G.reps[c.rep], 'death'); G.succHeir = w ? w.id : -1; return; }
+  if (c.rep != null && G.reps[c.rep]) { const w = holdElection(G.reps[c.rep], 'death'); if (w) { G.succHeir = w.id; return; } }
   const heirs = heirsOf(c);
   let primary = heirs[0];
   const wasPlayer = c.id === G.player;
@@ -490,7 +511,7 @@ function succession(c) {
   G.succHeir = primary.id;
   const lands = c.holdings.slice();
   const cap = c.capital;
-  const vass = vassalsOf(c);
+  const vass = G.chars.filter(v => alive(v) && v.liege === c.id && v.holdings.length);
   // partition: younger sons receive counties as vassals of the primary heir
   const others = heirs.slice(1).filter(h => h.dyn === primary.dyn && h.id !== primary.id && !h.female && h.liege < 0 && !independent(h)).slice(0, 3);
   const primaryShare = others.length && c.tier >= 1 ? Math.ceil(lands.length / 2) : lands.length;
@@ -510,9 +531,11 @@ function succession(c) {
   primary.levy = Math.max(primary.levy, c.levy);
   primary.claims.push(...c.claims.filter(p => !primary.claims.includes(p)));
   primary.titleClaims = [...new Set([...(primary.titleClaims || []), ...(c.titleClaims || [])])].filter(t => t !== primary.title);
+  primary.hkeys = [...new Set([...(primary.hkeys || []), ...(c.hkeys || [])])]; if (c.bonusLevy) primary.bonusLevy = Math.round(c.bonusLevy * 0.8);
   rest.forEach((p, i) => { const h = others[i % others.length]; setHolder(p, h.id); h.liege = primary.id; h.host = h.id; if (h.tier < 0) h.tier = 0; h.title = P()[h.capital].name; });
   for (const o of others) if (o.holdings.length >= 4) o.tier = 1; else o.tier = Math.max(0, Math.min(o.tier, 0));
   for (const v of vass) if (alive(v) && v.id !== primary.id) v.liege = primary.id;
+  if (c.rep != null && G.reps[c.rep]) { primary.rep = c.rep; G.reps[c.rep].holder = primary.id; c.rep = null; } // no electors left: the office simply passes on
   // wars pass to heir
   replaceInWars(c.id, primary.id);
   // independence wars: if heir is the liege now, fine
@@ -601,7 +624,7 @@ function availableCBs(a, b) { // a,b: top lieges (or a vassal for independence /
   }
   if (b.liege >= 0) return out;
   if (hasTruce(a.id, b.id)) return out;
-  if (b.gov === 'theocracy' && FAITHS[a.faith].family === FAITHS[b.faith].family) return out; // none dare attack the Holy See
+  if (isHolySee(b) && FAITHS[a.faith].family === FAITHS[b.faith].family) return out; // none dare attack the Holy See
   const R = G.realms.get(b.id); if (!R) return out;
   const claims = a.claims.filter(p => G.realmOf[p] === b.id);
   if (claims.length) out.push({ type: 'claim', name: `Press Claim on ${P()[claims[0]].name}${claims.length > 1 ? ` (+${claims.length - 1})` : ''}`, targets: claims.slice(0, 3), cost: {} });
@@ -748,6 +771,7 @@ function usurp(a, b) {
   for (const p of b.holdings.slice()) setHolder(p, a.id);
   Object.assign(a, { title: keep.title, realmName: keep.realmName, rank: keep.rank, tier: Math.max(a.tier, keep.tier), color: keep.color, gov: keep.gov || 'monarchy', capital: keep.cap });
   a.titleClaims = (a.titleClaims || []).filter(t => t !== keep.title);
+  a.hkeys = [...new Set([...(a.hkeys || []), ...(b.hkeys || [])])]; b.hkeys = [];
   if (alive(b)) b.titleClaims = [...new Set([...(b.titleClaims || []), keep.title])];
   for (const x of G.chars) if (alive(x) && x.liege < 0 && x.id !== a.id && (x.titleClaims || []).includes(keep.title)) { /* rival claimants keep their claims */ }
   G.dirty = true;
@@ -772,6 +796,7 @@ function endWar(w, result, note) {
     text = `${fullName(D)} repelled the ${w.name} of ${fullName(A)}.`;
   } else text = note || `${fullName(A)} and ${fullName(D)} have made a white peace.`;
   if (alive(A) && alive(D)) G.truce.set(truceKey(topOf(A).id, topOf(D).id), now() + 60);
+  if (w.crusade || w.onWin || w.onLose) runWarHooks(w, result);
   const pl = [w.att, w.def, ...w.attAllies, ...w.defAllies].includes(playerTop().id);
   if (pl || realmAdjacent(playerTop().id, w.att) || realmAdjacent(playerTop().id, w.def)) addLog(text, [w.att, w.def], result === 'white' ? 'info' : (pl ? ((result === 'att') === (sideOf(w, playerTop().id) === 'att') ? 'good' : 'bad') : 'war'), pl);
   G.dirty = true;
@@ -827,14 +852,14 @@ function aiRuler(c) {
     grantCounty(c, spare, to); return;
   }
   // war
-  if (!atWar(c.id) && c.levy > R.levyMax * 0.7 && chance(0.022 * aggression(c))) {
+  if (!atWar(c.id) && c.levy > R.levyMax * 0.7 && chance(0.012 * aggression(c) / (1 + R.provs.length / 20))) {
     const opts = [];
     for (const nid of neighborsOfRealm(c.id)) {
       const b = C(nid); if (!independent(b) || atWar(b.id) && b.id === G.player) continue;
       for (const cb of availableCBs(c, b)) {
         if (!canAffordCB(c, cb)) continue;
         const ratio = (c.levy + allyStrength(c)) / Math.max(50, b.levy + allyStrength(b));
-        const need = b.id === G.player ? 1.6 : 1.35;
+        const need = b.id === G.player ? 1.8 : 1.6;
         if (ratio > need) opts.push({ b, cb, score: ratio * (cb.type === 'claim' ? 1.5 : cb.type === 'holy' ? (has(c, 'zealous') ? 1.6 : 1.1) : 1) });
       }
     }
@@ -842,7 +867,7 @@ function aiRuler(c) {
   }
   // fabricate claims
   if (!c.claimJob && chance(0.03 * aggression(c))) {
-    const nb = neighborsOfRealm(c.id).filter(x => !(C(x).gov === 'theocracy' && FAITHS[C(x).faith].family === FAITHS[c.faith].family)); if (nb.length) { const b = borderProvs(c.id, pick(nb)); if (b.length && c.gold > 60) startClaim(c, pick(b)); }
+    const nb = neighborsOfRealm(c.id).filter(x => !(isHolySee(C(x)) && FAITHS[C(x).faith].family === FAITHS[c.faith].family)); if (nb.length) { const b = borderProvs(c.id, pick(nb)); if (b.length && c.gold > 60) startClaim(c, pick(b)); }
   }
   // settle free lands
   const free = freeNeighbors(c.id);
@@ -980,4 +1005,28 @@ const EVENTS = [
     options: (pc, x) => [ { label: 'Open a mine', fx: '−40 gold, +2 dev', run: () => { P()[x.p].dev += 2; return g(pc, -40) + `, ${P()[x.p].name} +2 development`; } }, { label: 'Take what is easily dug', fx: '+60 gold', run: () => g(pc, 60) } ] },
   { title: 'A Child\'s Mischief', icon: '☺', cond: pc => kids(pc).some(k => alive(k) && age(k) >= 5 && age(k) < 14), setup: pc => ({ k: kids(pc).find(k => alive(k) && age(k) >= 5 && age(k) < 14) }), text: (pc, x) => `${x.k.name} has been caught releasing your prized falcons "so they can be free".`,
     options: (pc, x) => [ { label: 'Laugh it off', fx: '+10 opinion from child', run: () => { addOpm(x.k, pc, 10, 'Indulgent parent', 120); return 'Your child adores you.'; } }, { label: 'Discipline them', fx: 'Child gains a stat', run: () => { x.k.base[pick(['dip', 'mar', 'stw', 'int', 'lrn'])]++; return `${x.k.name} grows more disciplined.`; } } ] },
+  { title: 'A Learned Physician', icon: '⚕', text: pc => `A physician trained in the medicine of Galen and Avicenna offers his services to your court.`,
+    options: pc => [ { label: 'Employ him (−40 gold)', fx: 'Better health, illness cured', run: () => { g(pc, -40); pc.ill = 0; pc.health += 1; return 'Your new physician sets to work. You feel hale.'; } }, { label: 'We trust in prayer', fx: '+20 piety', run: () => pi(pc, 20) } ] },
+  { title: 'Heresy in the Countryside', icon: '☩', cond: pc => pc.holdings.length > 1, setup: pc => ({ p: pick(pc.holdings) }), text: (pc, x) => `Preachers in ${P()[x.p].name} denounce the clergy and teach strange doctrines. The bishop demands action.`,
+    options: (pc, x) => [ { label: 'Root out the heresy', fx: '+60 piety, −1 development', run: () => { P()[x.p].dev = Math.max(1, P()[x.p].dev - 1); return pi(pc, 60); } }, { label: 'Tolerate them', fx: '−40 piety, +1 development', run: () => { P()[x.p].dev++; return pi(pc, -40) + ', +1 development'; } } ] },
+  { title: 'A Relic for Sale', icon: '✚', text: pc => `A travelling monk offers a fragment of the True Cross — or so he swears — for a modest sum.`,
+    options: pc => [ { label: 'Buy it (−80 gold)', fx: '+100 piety, +30 prestige', run: () => g(pc, -80) + ', ' + pi(pc, 100) + ', ' + pr(pc, 30) }, { label: 'Expose the fraud', fx: `Learning check (${Math.round(clamp(stat(pc, 'lrn') * 6 + 20, 10, 95))}%)`, run: () => chance(clamp(stat(pc, 'lrn') * 6 + 20, 10, 95) / 100) ? 'The "relic" is pig bone. ' + pr(pc, 40) : 'You cannot prove a thing, and the people murmur. ' + pi(pc, -20) } ] },
+  { title: 'A Quarrel Between Vassals', icon: '⚖', cond: pc => vassalsOf(pc).length >= 2, setup: pc => { const v = shuffle(vassalsOf(pc).slice()); return { a: v[0], b: v[1] }; }, text: (pc, x) => `${fullName(x.a)} and ${fullName(x.b)} both claim a mill and its fishing rights, and ask you to judge.`,
+    options: (pc, x) => [ { label: `Side with ${x.a.name}`, fx: `+20 / −20 opinion`, run: () => { addOpm(x.a, pc, 20, 'Judged in my favour', 120); addOpm(x.b, pc, -20, 'Judged against me', 120); return 'Judgement is given.'; } }, { label: `Side with ${x.b.name}`, fx: `+20 / −20 opinion`, run: () => { addOpm(x.b, pc, 20, 'Judged in my favour', 120); addOpm(x.a, pc, -20, 'Judged against me', 120); return 'Judgement is given.'; } }, { label: 'Split it between them', fx: `Diplomacy check (${Math.round(clamp(stat(pc, 'dip') * 6 + 20, 10, 95))}%)`, run: () => { const ok = chance(clamp(stat(pc, 'dip') * 6 + 20, 10, 95) / 100); for (const v of [x.a, x.b]) addOpm(v, pc, ok ? 10 : -10, ok ? 'Wise judgement' : 'Clumsy judgement', 120); return ok ? 'Both leave satisfied.' : 'Both leave insulted.'; } } ] },
+  { title: 'Raiders on the Coast', icon: '⚓', cond: pc => pc.holdings.some(h => P()[h].coastal), setup: pc => ({ p: pc.holdings.find(h => P()[h].coastal) }), text: (pc, x) => `Sails on the horizon: raiders are plundering the shore near ${P()[x.p].name}.`,
+    options: (pc, x) => [ { label: 'Pay them to leave (−60 gold)', fx: 'Safe, but shameful (−20 prestige)', run: () => g(pc, -60) + ', ' + pr(pc, -20) }, { label: 'Call out the levies', fx: `Martial check (${Math.round(clamp(stat(pc, 'mar') * 6 + 25, 10, 95))}%)`, run: () => chance(clamp(stat(pc, 'mar') * 6 + 25, 10, 95) / 100) ? 'The raiders are driven into the sea! ' + pr(pc, 70) : (P()[x.p].dev = Math.max(1, P()[x.p].dev - 2), `${P()[x.p].name} is sacked (−2 development).`) } ] },
+  { title: 'A Great Fair', icon: '⚑', text: pc => `Merchants from many lands ask leave to hold a great fair at ${P()[pc.capital].name}.`,
+    options: pc => [ { label: 'Grant a charter (−30 gold)', fx: '+1 development, +40 gold later', run: () => { g(pc, -30); P()[pc.capital].dev++; pc.gold += 40; return 'The fair prospers. (+1 development)'; } }, { label: 'Tax the stalls', fx: '+35 gold', run: () => g(pc, 35) } ] },
+  { title: 'An Illuminated Book', icon: '✎', text: pc => `The monks of your favourite abbey offer to make a richly illuminated gospel book in your name.`,
+    options: pc => [ { label: 'Commission it (−70 gold)', fx: '+60 prestige, +30 piety', run: () => g(pc, -70) + ', ' + pr(pc, 60) + ', ' + pi(pc, 30) }, { label: 'A plain copy will do', fx: '+10 piety', run: () => pi(pc, 10) } ] },
+  { title: 'The Bishop Demands Tithes', icon: '⛪', text: pc => `The bishop complains that your stewards have been keeping the Church's share of the harvest.`,
+    options: pc => [ { label: 'Pay what is owed (−50 gold)', fx: '+50 piety', run: () => g(pc, -50) + ', ' + pi(pc, 50) }, { label: 'Refuse', fx: '−50 piety, +20 prestige', run: () => pi(pc, -50) + ', ' + pr(pc, 20) } ] },
+  { title: 'Famine', icon: '☘', cond: pc => pc.holdings.length > 1, setup: pc => ({ p: pick(pc.holdings) }), text: (pc, x) => `The harvest has failed in ${P()[x.p].name}. Peasants are eating bark and grass.`,
+    options: (pc, x) => [ { label: 'Open your granaries (−60 gold)', fx: '+40 piety, +20 prestige', run: () => g(pc, -60) + ', ' + pi(pc, 40) + ', ' + pr(pc, 20) }, { label: 'Let them fend for themselves', fx: '−2 development', run: () => { P()[x.p].dev = Math.max(1, P()[x.p].dev - 2); return `${P()[x.p].name} loses 2 development.`; } } ] },
+  { title: 'Your Heir Disgraces Himself', icon: '☹', cond: pc => { const h = heirsOf(pc)[0]; return h && age(h) >= 16 && !h.female; }, setup: pc => ({ h: heirsOf(pc)[0] }), text: (pc, x) => `${x.h.name} was found drunk in a tavern, brawling with grooms. The whole court is talking.`,
+    options: (pc, x) => [ { label: 'Punish him publicly', fx: '+20 prestige, heir −20 opinion', run: () => { addOpm(x.h, pc, -20, 'Humiliated me', 120); return pr(pc, 20); } }, { label: 'Forgive him quietly', fx: 'Heir +15 opinion, −15 prestige', run: () => { addOpm(x.h, pc, 15, 'Forgave me', 120); return pr(pc, -15); } } ] },
+  { title: 'A Stranger of Royal Blood', icon: '♚', text: pc => `A ragged man arrives claiming to be a lost son of an old royal line, and asks for your protection.`,
+    options: pc => [ { label: 'Welcome him (−20 gold)', fx: '+30 prestige', run: () => { g(pc, -20); const c = newChar({ culture: pc.culture, faith: pc.faith, female: false, age: rint(20, 35), dyn: newDynasty(pc.culture), host: pc.id }); return `${c.name} joins your court. ` + pr(pc, 30); } }, { label: 'Throw him out', fx: 'Nothing happens', run: () => 'He curses you and goes.' } ] },
+  { title: 'An Eclipse', icon: '◐', text: pc => `At midday the sun turns black. Your people cower in the streets and look to their lord.`,
+    options: pc => [ { label: 'Lead the people in prayer', fx: '+40 piety', run: () => pi(pc, 40) }, { label: 'Explain the motions of the heavens', fx: `Learning check: +1 Learning, +30 prestige`, run: () => chance(clamp(stat(pc, 'lrn') * 7 + 10, 10, 95) / 100) ? (pc.base.lrn++, 'You are hailed as a sage. +1 Learning, ' + pr(pc, 30)) : 'Nobody understands a word. ' + pr(pc, -10) } ] },
 ];

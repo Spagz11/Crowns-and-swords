@@ -166,3 +166,49 @@ button.big { width: 100%; font-size: 16px; padding: 10px; background: linear-gra
 .elr.win { font-weight: bold; }
 .elr .elbar { background: #d8c49a; border-color: #8a6a3a; } .elr .elbar i { background: #8a3a1a; }
 .sflav { font-size: 11.5px; color: var(--muted); font-style: italic; margin: -2px 0 4px 34px; line-height: 1.35; }
+
+/* ---------- decisions & menu ---------- */
+.dec { border: 1px solid #3e301c; background: rgba(0,0,0,.22); padding: 8px 10px; margin: 8px 0; border-radius: 3px; }
+.dec.off { opacity: .7; }
+.dt { font-size: 15px; color: #f3e2b8; } .dd { font-size: 12.5px; color: #d8c8a0; margin: 3px 0 4px; line-height: 1.4; } .dc { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
+.menu { display: flex; flex-direction: column; gap: 6px; } .menu > button { font-size: 15px; padding: 10px; }
+.menu .modes { display: flex; flex-wrap: wrap; gap: 4px; } .menu .modes button.on { border-color: var(--gold); color: #fff; }
+.continue { margin-bottom: 10px; text-align: center; } .continue small { display: block; color: var(--muted); margin-top: 4px; font-size: 12px; }
+.logi.hist { border-color: #c8a050; }
+.toast.hist { border-color: #c8a050; color: #f6e2b0; }
+
+/* ---------- phones & small tablets ---------- */
+html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+#fx { touch-action: none; }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+@media (max-width: 760px) {
+  #player { left: 6px; right: 6px; top: calc(env(safe-area-inset-top) + 6px); padding: 5px 8px 5px 5px; gap: 8px; }
+  #player .pp svg { width: 46px; height: 51px; }
+  .pname { font-size: 15px; } .ptitle { font-size: 11px; margin-bottom: 2px; }
+  .res { gap: 9px; font-size: 12.5px; flex-wrap: wrap; } .res small { display: none; }
+  #hud-right { top: calc(env(safe-area-inset-top) + 76px); right: 6px; left: 6px; justify-content: space-between; gap: 4px; }
+  .hb { width: 44px; } .hb span { font-size: 18px; } .hb small { font-size: 9.5px; }
+  #date { min-width: 0; padding: 4px 8px; gap: 6px; } #date .season { font-size: 20px; width: 22px; } #date .d1 { font-size: 14px; } #date .d2 { font-size: 10.5px; }
+  .spd { min-width: 0; padding: 3px 4px; font-size: 10px; letter-spacing: -3px; }
+  .speedbar { gap: 2px; }
+  #hud-right .hbtns { padding: 2px; }
+  #mapmodes { display: none; }
+  #wars { top: calc(env(safe-area-inset-top) + 140px); right: 6px; width: 46vw; }
+  .warcard { padding: 4px 6px; } .wt { font-size: 12px; }
+  #panel { left: 0; right: 0; width: auto; top: auto; bottom: 0; height: 60vh; border-radius: 10px 10px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  #panel.hidden { transform: translateY(40px); }
+  #panel .body { padding: 12px 12px 18px; }
+  #start { left: 6px; right: 6px; width: auto; top: auto; bottom: calc(env(safe-area-inset-bottom) + 58px); max-height: 52vh; }
+  #log { display: none; }
+  #bottombar { left: auto; right: 8px; transform: none; bottom: calc(env(safe-area-inset-bottom) + 8px); }
+  #bottombar .hints { display: none; }
+  #bottombar .go { padding: 9px 16px; font-size: 13px; }
+  .mbox { width: 94vw; padding: 14px 14px; max-height: 86vh; }
+  #modal.event h2 { font-size: 22px; } .ev-text { font-size: 15px; } .ev-opts button { font-size: 14px; padding: 9px 10px; }
+  .toast { max-width: 92vw; font-size: 13px; }
+  #toasts { top: calc(env(safe-area-inset-top) + 130px); }
+  .elrow { grid-template-columns: minmax(0, 1fr) 40px 32px; } .elrow .tbtns { grid-column: 1 / -1; justify-content: flex-end; }
+  button { min-height: 36px; }
+  .lt1 { font-size: 36px; } .lt2 { font-size: 15px; }
+}
+@media (hover: none) { #tooltip { display: none !important; } }

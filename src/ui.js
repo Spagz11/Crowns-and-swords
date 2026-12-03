@@ -87,7 +87,7 @@ function charChip(id, extra = '') {
   const c = C(id);
   return `<span class="chip ${alive(c) ? '' : 'dead'}" data-char="${id}" data-tip="${esc(tipChar(c))}"><span class="mini">${portrait(c, 26)}</span><span>${c.name}${c.dyn >= 0 ? ' <i>' + G.dyns[c.dyn].base + '</i>' : ''}${extra}</span></span>`;
 }
-function tipChar(c) { return `<b>${styledName(c)} ${c.dyn >= 0 ? G.dyns[c.dyn].name : ''}</b><br>${alive(c) ? 'Age ' + age(c) : (c.deathCause === 'obscurity' ? 'Faded from the chronicles' : 'Died ' + yearOf(c.died) + ' (' + c.deathCause + ')')}${c.tier >= 0 ? '<br>' + realmTitle(c) : ''}${G.started && alive(c) && c.id !== G.player ? '<br>Opinion of you: ' + sign(op(c, playerChar())) : ''}`; }
+function tipChar(c) { return `<b>${styledName(c)} ${c.dyn >= 0 ? G.dyns[c.dyn].name : ''}</b><br>${alive(c) ? 'Age ' + age(c) : (c.deathCause === 'obscurity' ? 'Faded from the chronicles' : 'Died ' + deathText(c.deathCause) + ', ' + yearOf(c.died))}${c.tier >= 0 ? '<br>' + realmTitle(c) : ''}${G.started && alive(c) && c.id !== G.player ? '<br>Opinion of you: ' + sign(op(c, playerChar())) : ''}`; }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function traitTag(t) { const T = TRAITS[t] || CONGENITAL[t]; return `<span class="trait" data-tip="<b>${T.name}</b><br>${esc(T.desc)}">${T.icon} ${T.name}</span>`; }
 function eduTag(c) { if (!c.edu) return ''; const n = EDUCATIONS[c.edu.stat][c.edu.lvl]; return `<span class="trait edu" data-tip="<b>${n}</b><br>Education: ${STAT_NAMES[c.edu.stat]} +${2 + c.edu.lvl * 2}">✎ ${n}</span>`; }
@@ -146,7 +146,7 @@ function renderPanel() {
   if (!UI.panel) return;
   const el = $('#panel .body'); const sc = el.scrollTop;
   const { kind, id } = UI.panel;
-  el.innerHTML = kind === 'char' ? charPanel(C(id)) : kind === 'prov' ? provPanel(P()[id]) : kind === 'war' ? warPanel(G.wars.find(w => w.id === id)) : kind === 'ledger' ? ledgerPanel() : '';
+  el.innerHTML = kind === 'char' ? charPanel(C(id)) : kind === 'prov' ? provPanel(P()[id]) : kind === 'war' ? warPanel(G.wars.find(w => w.id === id)) : kind === 'ledger' ? ledgerPanel() : kind === 'decisions' ? decisionsPanel() : '';
   el.scrollTop = sc;
 }
 function refreshUI() { renderHUD(); renderWars(); if (UI.panel && !UI.modal) renderPanel(); }
@@ -162,7 +162,7 @@ function charPanel(c) {
   let h = `<div class="ch-head"><div class="por">${portrait(c, 110)}</div><div class="ch-id">
     <div class="ch-name">${styledName(c)}</div>
     <div class="ch-dyn">${d ? `<span class="coa-inline">${coa(c.dyn, 22)}</span> House ${d.name}` : '<i>Lowborn</i>'}</div>
-    <div class="ch-sub">${alive(c) ? `Age ${age(c)}${c.ill > 0 ? ' · <span class="neg">Ill</span>' : ''}` : (c.deathCause === 'obscurity' ? `<span class="muted">Faded from the chronicles, ${yearOf(c.died)}</span>` : `<span class="neg">Died ${dateStr(c.died)}, aged ${age(c)} — ${c.deathCause}</span>`)}</div>
+    <div class="ch-sub">${alive(c) ? `Age ${age(c)}${c.ill > 0 ? ' · <span class="neg">Ill</span>' : ''}` : (c.deathCause === 'obscurity' ? `<span class="muted">Faded from the chronicles, ${yearOf(c.died)}</span>` : `<span class="neg">Died ${deathText(c.deathCause)}, ${dateStr(c.died)}, aged ${age(c)}</span>`)}</div>
     <div class="ch-sub">${CULTURES[c.culture].name} · ${FAITHS[c.faith].name}</div>
     ${c.tier >= 0 && alive(c) ? `<div class="ch-title">${realmTitle(c)}</div>` : ''}
   </div></div>`;
@@ -212,15 +212,16 @@ function actionsFor(c) {
   if (c.id === pc.id) {
     const pr = canProclaim(pc);
     if (pr) acts.push(btn('proclaim', `Proclaim ${TIERS[pr.tier].name}`, pr.ok, `Requires ${pr.need} counties in your realm (have ${pr.have}), ${pr.T.cost.gold} gold and ${pr.T.cost.prestige} prestige.`));
-    if (pc.spouse == null && age(pc) >= 16) acts.push(btn('findspouse', 'Find a Spouse'));
+    if (pc.spouse == null && age(pc) >= 16 && !pc.celibate) acts.push(btn('findspouse', 'Find a Spouse'));
     acts.push(btn('ledger', 'Realm Ledger'));
+    acts.push(`<button data-act="decisions" data-id="${pc.id}">Decisions</button>`);
   } else {
     const myCourt = c.host === pc.id && !isRuler(c);
     if (myCourt) {
-      if (c.spouse == null && age(c) >= 16) acts.push(btn('findspouse', 'Find a Spouse'));
+      if (c.spouse == null && age(c) >= 16 && !c.celibate) acts.push(btn('findspouse', 'Find a Spouse'));
       if (age(c) >= 16 && pc.holdings.length > 1) acts.push(btn('grant', 'Grant a County', true, 'Make them your vassal. They will be grateful (+30 opinion).'));
     }
-    if (c.spouse == null && age(c) >= 16 && !myCourt) {
+    if (c.spouse == null && age(c) >= 16 && !myCourt && !c.celibate) {
       const mine = eligibleKin(pc, c);
       acts.push(btn('marry', 'Propose Marriage', mine.length > 0, mine.length ? 'Marry them to someone of your house, forging an alliance.' : 'No unmarried adult of your court can marry them.'));
     }
@@ -288,6 +289,54 @@ function warPanel(w) {
   return h;
 }
 
+function decisionsPanel() {
+  const pc = playerChar();
+  let h = `<div class="pv-head"><div class="pv-name">Decisions</div><div class="ch-sub">Spend gold, prestige and piety on the affairs of your realm.</div></div>`;
+  const pr = canProclaim(pc);
+  if (pr) h += `<div class="dec ${pr.ok ? '' : 'off'}"><div class="dt">♛ Proclaim the ${TIERS[pr.tier].name}</div><div class="dd">Raise your realm to a ${TIERS[pr.tier].name.toLowerCase()}. Requires ${pr.need} counties (you have ${pr.have}), ${pr.T.cost.gold} gold and ${pr.T.cost.prestige} prestige.</div><button data-act="proclaim" data-id="${pc.id}" ${pr.ok ? '' : 'disabled'}>Proclaim</button></div>`;
+  for (const d of DECISIONS) {
+    const st = decisionState(d, pc); if (!st.show) continue;
+    const cost = [d.gold ? `${d.gold}¤` : '', d.prestige ? `♛ ${d.prestige}` : '', d.piety ? `✝ ${d.piety}` : ''].filter(Boolean).join(' · ') || 'Free';
+    h += `<div class="dec ${st.ok ? '' : 'off'}"><div class="dt">${d.icon} ${d.name}</div><div class="dd">${d.desc}</div><div class="dc">Cost: ${cost} · once every ${d.cd >= 24 ? Math.round(d.cd / 12) + ' years' : d.cd + ' months'}${st.why ? ` · <span class="neg">${st.why}</span>` : ''}</div><button data-dec="${d.id}" ${st.ok ? '' : 'disabled'}>${d.name}</button></div>`;
+  }
+  return h;
+}
+function showMenu() {
+  const started = G.started;
+  modal(`<h2>Crowns and Swords</h2><div class="menu">
+    ${started ? '<button data-menu="resume">Resume</button><button data-menu="save">Save the chronicle</button>' : ''}
+    <button data-menu="load">Load saved chronicle</button>
+    ${started ? '<button data-menu="new">Start a new game</button>' : ''}
+    <button data-menu="help">How to play</button>
+    <div class="sh">Map</div><div class="modes">${[['realms', 'Realms'], ['culture', 'Cultures'], ['faith', 'Faiths'], ['dev', 'Development']].map(([k, n]) => `<button data-mode="${k}" class="${VIEW.mode === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <p class="muted small">Your chronicle saves itself each January and whenever you leave the app.</p></div>`);
+}
+async function menuAction(a) {
+  if (a === 'resume') return closeModal();
+  if (a === 'save') { closeModal(); await saveGame(false); return; }
+  if (a === 'new') { modal(`<h2>Start anew?</h2><p>Your current chronicle stays saved; you can load it again later.</p><div class="actions"><button data-menu="newyes">Start a new game</button><button data-close>Cancel</button></div>`); return; }
+  if (a === 'newyes') { await saveGame(true); location.reload(); return; }
+  if (a === 'load') { const s = await savedSummary(); if (!s) { showToast('There is no saved chronicle on this device.', 'bad'); return; } closeModal(); loadFromSave(s.raw); return; }
+  if (a === 'help') { modal(HELP_HTML + '<div class="actions"><button data-close>Close</button></div>'); return; }
+}
+const HELP_HTML = `<h2>How to Play</h2><div class="help">
+  <p><b>Globe:</b> drag to turn, scroll or pinch to zoom, double-click or double-tap to travel. Tap a land to inspect it.</p>
+  <p><b>Time:</b> Space pauses, keys 1–4 set speed. Events pause the game.</p>
+  <p><b>History:</b> the game begins in January 1066. Countries you don't control try to follow their real paths (the Norman Conquest, the Reconquista, the Crusades, the Mongols, the Ottomans), unless you change history by conquering or protecting them.</p>
+  <p><b>Dynasty:</b> kingdoms pass from parent to child, with younger sons receiving counties as vassals. When your ruler dies you continue as the heir.</p>
+  <p><b>Elections:</b> the Holy Roman Emperor is chosen by the princes of the Empire and three archbishops; republics elect doges, consuls or lawspeakers; cardinals elect the Pope. Fund, bribe, smear or rig your way to the result you want.</p>
+  <p><b>War:</b> you need a reason: a claim (fabricate one from a county's panel), a claim on a throne, a Conquest (costs prestige) or a Holy War (costs piety). Win battles and occupy the war goals. Hire mercenaries from the war panel.</p>
+  <p><b>Vassals:</b> keep their opinion above −30 or they may revolt. Feasts and gifts help; revoking land is tyranny.</p>
+  <p><b>Decisions:</b> feasts, pilgrimages, tournaments, cathedrals, crusades and more, from the ⚜ button.</p></div>`;
+async function loadFromSave(raw) {
+  try { restoreGame(raw); } catch (e) { console.error(e); showToast('That save could not be read.', 'bad'); return; }
+  UI.chooseMode = false; $('#start').classList.add('hidden'); closeModal();
+  rebuildOverlay(); setSpeed(0); refreshUI(); renderLog();
+  const pc = playerChar(); const p = P()[pc.capital] || P()[0]; flyTo(p.lat, p.lon, 3);
+  openPanel('char', pc.id);
+  $('#bottombar .go').textContent = 'Return to my Realm';
+  showToast(`Welcome back, ${styledName(pc)}. It is ${dateStr(G.t)}.`, 'good');
+}
 function ledgerPanel() {
   const pc = playerChar(); const t = topOf(pc); const R = G.realms.get(t.id);
   let h = `<div class="pv-head"><div class="pv-name">${realmTitle(t)}</div><div class="ch-sub">${pc.dyn >= 0 ? 'House ' + G.dyns[pc.dyn].name : 'Elected office'}</div></div>`;
@@ -306,12 +355,14 @@ function ledgerPanel() {
 }
 
 function electionHTML(rep) {
-  const hd = C(rep.holder), conclave = rep.kind === 'conclave';
+  const hd = C(rep.holder), conclave = rep.kind === 'conclave' || rep.kind === 'order', imperial = rep.kind === 'imperial';
   const office = hd.rank ? hd.rank[0] : 'leader';
   const when = rep.term ? `Next election: <b>${dateStr(rep.next)}</b>, or sooner should the ${office} die.` : `The ${office} serves for life; ${conclave ? 'a conclave' : 'an election'} follows ${hd.name}'s death.`;
   const res = voteShares(rep);
   const pc = G.started ? playerChar() : null;
-  let h = `<div class="sec">${conclave ? 'Papal Conclave' : 'Elections'}</div><p class="muted small">${when} ${conclave ? 'The cardinals favour learning, piety and prestige.' : 'Each patrician house puts forward its eldest man; skill, prestige and age win votes.'}</p>`;
+  const how = imperial ? `The dukes of the Empire (${imperialElectors(rep).length}) and the archbishops of Mainz, Cologne and Trier choose the successor. Each votes for the candidate they like best; the emperor's heir is favoured, but an unpopular heir can lose.`
+    : rep.kind === 'order' ? 'The knights of the chapter favour martial skill and zeal.' : conclave ? 'The cardinals favour learning, piety and prestige.' : 'Each patrician house puts forward its eldest man; skill, prestige and age win votes.';
+  let h = `<div class="sec">${imperial ? 'Imperial Election' : rep.kind === 'order' ? 'Election of the Grand Master' : conclave ? 'Papal Conclave' : 'Elections'}</div><p class="muted small">${imperial ? 'The emperor reigns for life.' : when} ${how}</p>`;
   h += `<div class="elist">${res.map(({ c, share }) => {
     const btns = pc ? ['fund', 'bribe', 'smear', 'rig'].filter(k => k !== 'rig' || rep.holder === G.player).filter(k => !(k === 'smear' && c.id === pc.id)).map(k => `<button class="mini-btn" data-tamper="${k}" data-rep="${rep.id}" data-cand="${c.id}" ${canTamper(rep, k) ? '' : 'disabled'} data-tip="<b>${TAMPER[k].label}</b> (${tamperCost(rep, k)}¤)<br>${esc(TAMPER[k].tip)}">${{ fund: '¤', bribe: '⚖', smear: '☠', rig: '⚑' }[k]}</button>`).join('') : '';
     return `<div class="elrow">${charChip(c.id, c.id === rep.holder ? ' ★' : '')}<span class="elbar"><i style="width:${Math.round(share * 100)}%"></i></span><b>${Math.round(share * 100)}%</b>${rep.rigged === c.id && rep.rigger === G.player ? '<span class="rigged" data-tip="You have rigged the vote for this candidate.">⚑</span>' : ''}<span class="tbtns">${btns}</span></div>`;
@@ -365,6 +416,7 @@ function doAction(act, id) {
     case 'play': startAs(C(id)); return;
     case 'proclaim': proclaim(pc); break;
     case 'ledger': openPanel('ledger'); return;
+    case 'decisions': openPanel('decisions'); return;
     case 'findspouse': findSpouse(C(id)); return;
     case 'marry': pickMarriage(C(id)); return;
     case 'grant': pickGrant(C(id)); return;
@@ -394,6 +446,7 @@ function showStartList() {
   const feat = FEATURED.map(k => G.byKey[k] != null ? C(G.byKey[k]) : null).filter(c => c && isRuler(c));
   const reps = G.reps.map(r => C(r.holder)).filter(c => c && isRuler(c));
   const flavour = { ENG: 'Harold has just been crowned — but William of Normandy and Harald Hardrada both claim his throne.', NRM: 'A vassal of France with a claim on England. Cross the Channel.', NOR: 'The last great Viking king, with a claim on England.', CAS: 'Ferdinand the Great has split his realm between three sons. Reunite it.', BYZ: 'An ageing emperor, and the Seljuks at the gates of Anatolia.', SEL: 'Alp Arslan, master of Persia, eyes Byzantium.', APU: 'Robert Guiscard and his Normans are carving out the south of Italy.', HUN: 'A boy king, and an ambitious cousin who claims the crown.' };
+  savedSummary().then(s => { if (s && !G.started) { const el = document.createElement('div'); el.className = 'continue'; el.innerHTML = `<button class="big" data-menu="load">Continue your chronicle</button><small>${s.name}, ${s.realm} — ${s.year}</small>`; $('#start').prepend(el); } });
   $('#start').innerHTML = `<h2>January 1066</h2><p>Harold Godwinson has just been crowned King of England. Choose any ruler on the globe — or begin with one of these:</p>
     <div class="sh">Notable realms</div>${feat.map(c => row(c) + (flavour[Object.keys(G.byKey).find(k => G.byKey[k] === c.id)] ? `<div class="sflav">${flavour[Object.keys(G.byKey).find(k => G.byKey[k] === c.id)]}</div>` : '')).join('')}
     <div class="sh">Republics &amp; the Papacy <small>(elected)</small></div>${reps.map(row).join('')}
@@ -410,11 +463,12 @@ function startAs(c) {
   refreshUI(); renderLog();
   $('#bottombar .go').textContent = 'Return to my Realm';
 }
-function onPlayerSucceeded(old, heir) { setTimeout(() => { modal(`<div class="ev-icon">⚱</div><h2>The ${titleOf(old)} is Dead</h2><div class="succ">${portrait(old, 90)}<span>➜</span>${portrait(heir, 90)}</div><p class="ev-text">${fullName(old)} has died of ${old.deathCause} at the age of ${age(old)}. The realm now passes to ${fullName(heir)}, aged ${age(heir)}.</p><div class="ev-opts"><button data-close><span>Long live the ${titleOf(heir)}!</span></button></div>`, 'event'); setSpeed(0); }, 10); }
+function onPlayerSucceeded(old, heir) { setTimeout(() => { modal(`<div class="ev-icon">⚱</div><h2>The ${titleOf(old)} is Dead</h2><div class="succ">${portrait(old, 90)}<span>➜</span>${portrait(heir, 90)}</div><p class="ev-text">${fullName(old)} has died ${deathText(old.deathCause)}, at the age of ${age(old)}. The realm now passes to ${fullName(heir)}, aged ${age(heir)}.</p><div class="ev-opts"><button data-close><span>Long live the ${titleOf(heir)}!</span></button></div>`, 'event'); setSpeed(0); }, 10); }
 function onGameOver(msg) { setTimeout(() => { modal(`<div class="ev-icon">⚰</div><h2>The End of a Dynasty</h2><p class="ev-text">${msg}</p><p class="ev-text">Your house endured until ${yearOf(G.t)}.</p><div class="ev-opts"><button onclick="location.reload()"><span>Begin a new chronicle</span></button></div>`, 'event'); setSpeed(0); }, 10); }
 function onPlayerWar(w) { if (w.def === playerTop().id) { setSpeed(0); showToast(`<b>War!</b> ${C(w.att).name} has declared ${w.name} on you.`, 'war'); } }
 
 function setSpeed(s) { UI.speed = s; renderHUD(); }
+function setSpeedQuiet(s) { if (UI.speed !== s) { UI.resumeSpeed = UI.speed; UI.speed = s; renderHUD(); } }
 
 // ---------------------------------------------------------------- input glue
 function hoverAt(x, y, dragging) {
@@ -450,7 +504,7 @@ function dblAt(x, y) { const ll = screenToLatLon(x, y); if (ll) flyTo(ll.lat, ll
 
 function initUI() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-tamper],[data-char],[data-prov],[data-war],[data-act],[data-speed],[data-evopt],[data-close],[data-marry],[data-cb],[data-grant],[data-mode],[data-fly],#btn-ledger,#btn-globe,#btn-help,.go,.closex');
+    const t = e.target.closest('[data-tamper],[data-char],[data-prov],[data-war],[data-act],[data-speed],[data-evopt],[data-close],[data-marry],[data-cb],[data-grant],[data-mode],[data-fly],#btn-ledger,#btn-globe,#btn-help,#btn-dec,[data-dec],[data-menu],.go,.closex');
     if (!t) return;
     if (t.dataset.speed != null) { setSpeed(+t.dataset.speed); return; }
     if (t.dataset.mode) { VIEW.mode = t.dataset.mode; document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === VIEW.mode)); rebuildOverlay(); return; }
@@ -467,14 +521,10 @@ function initUI() {
     if (t.dataset.prov) { const p = P()[+t.dataset.prov]; VIEW.selProv = p.id; VIEW.dirty = true; flyTo(p.lat, p.lon); openPanel('prov', p.id); return; }
     if (t.id === 'btn-ledger') { if (G.started) openPanel('ledger'); return; }
     if (t.id === 'btn-globe') { flyTo(VIEW.lat, VIEW.lon, 1.0); return; }
-    if (t.id === 'btn-help') { modal(`<h2>How to Play</h2><div class="help">
-      <p><b>Globe:</b> drag to turn, mouse wheel to zoom, double-click to travel. Click a land to inspect it.</p>
-      <p><b>Time:</b> Space pauses; keys 1–4 set speed. Events pause the game.</p>
-      <p><b>Dynasty:</b> you play a house, not a single person. When your ruler dies, the eldest son (then daughter, then sibling) inherits. Under partition, younger sons receive counties as your vassals.</p>
-      <p><b>Marriage:</b> marrying your kin to the kin of another ruler makes you allies who join your wars.</p>
-      <p><b>War:</b> you need a casus belli — fabricate a claim (province panel), or spend prestige on a Conquest, or piety on a Holy War against other faiths. Win battles and occupy the war goals to raise war score.</p>
-      <p><b>Vassals:</b> keep their opinion above −30 or they may revolt for independence. Gifts and swaying help; revoking land is tyranny.</p>
-      <p><b>Titles:</b> grow your realm and proclaim a Duchy, Kingdom, and finally an Empire.</p></div><div class="actions"><button data-close>Close</button></div>`); return; }
+    if (t.id === 'btn-help') { showMenu(); return; }
+    if (t.id === 'btn-dec') { if (G.started) openPanel('decisions'); return; }
+    if (t.dataset.dec) { const msg = takeDecision(t.dataset.dec); showToast(msg, 'good'); if (G.dirty) refreshRealms(); refreshUI(); return; }
+    if (t.dataset.menu) { menuAction(t.dataset.menu); return; }
     if (t.classList.contains('closex')) { closePanel(); return; }
     if (t.classList.contains('go')) { if (G.started) { const p = P()[playerChar().capital]; if (p) flyTo(p.lat, p.lon, 3); } else flyTo(44, 18, 1.9); return; }
   });
@@ -507,8 +557,9 @@ function gameLoop(ts) {
       VIEW.dirty = true;
       if (G.dirty) refreshRealms(); else rebuildOverlay();
       refreshUI();
-      if (G.pendingEvents.length && !UI.modal) { showEvent(G.pendingEvents.shift()); }
+      if (G.t % 12 === 0) saveGame(true);
     }
   }
+  if (G.started && !UI.modal && G.pendingEvents.length) showEvent(G.pendingEvents.shift());
   requestAnimationFrame(gameLoop);
 }

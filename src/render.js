@@ -31,7 +31,7 @@ function resize() {
   bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0); fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   globeCanvas.style.width = VIEW.w + 'px'; globeCanvas.style.height = VIEW.h + 'px';
   const old = VIEW.baseR;
-  VIEW.baseR = Math.min(VIEW.w, VIEW.h) * 0.44;
+  VIEW.baseR = Math.min(VIEW.w, VIEW.h) * (VIEW.w < 700 ? 0.47 : 0.44);
   if (!old) VIEW.R = VIEW.baseR * 1.0; else VIEW.R *= VIEW.baseR / old;
   VIEW.cx = VIEW.w / 2; VIEW.cy = VIEW.h / 2 - 6;
   woodPattern = makeWood();
@@ -296,12 +296,23 @@ function poke() { VIEW.interacting = true; VIEW.lastInteract = performance.now()
 
 function initInput(onHover, onClick, onDbl) {
   const el = document.getElementById('fx');
-  let down = null, moved = false;
-  el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, lon: VIEW.lon, lat: VIEW.lat }; moved = false; el.setPointerCapture(e.pointerId); });
+  const pts = new Map();
+  let down = null, moved = false, pinch = null, lastTap = { t: 0, x: 0, y: 0 };
+  el.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    el.setPointerCapture(e.pointerId);
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), R: VIEW.R }; down = null; moved = true; return; }
+    down = { x: e.clientX, y: e.clientY, lon: VIEW.lon, lat: VIEW.lat }; moved = false;
+  });
   el.addEventListener('pointermove', e => {
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+      VIEW.anim = null; VIEW.R = clamp(pinch.R * d / Math.max(10, pinch.d), VIEW.baseR * 0.9, VIEW.baseR * 7); poke(); return;
+    }
     if (down) {
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
-      if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+      if (Math.abs(dx) + Math.abs(dy) > (e.pointerType === 'touch' ? 9 : 4)) moved = true;
       if (moved) {
         VIEW.anim = null; VIEW.dragging = true;
         VIEW.lon = down.lon - dx / VIEW.R * 180 / Math.PI;
@@ -309,11 +320,22 @@ function initInput(onHover, onClick, onDbl) {
         poke();
       }
     }
-    onHover(e.clientX, e.clientY, !!(down && moved));
+    if (e.pointerType !== 'touch') onHover(e.clientX, e.clientY, !!(down && moved));
   });
-  el.addEventListener('pointerup', e => { VIEW.dragging = false; if (down && !moved) onClick(e.clientX, e.clientY, e); down = null; });
-  el.addEventListener('pointerleave', () => onHover(-1, -1, false));
-  el.addEventListener('dblclick', e => onDbl(e.clientX, e.clientY));
+  const end = e => {
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    VIEW.dragging = false;
+    if (down && !moved && e.type === 'pointerup') {
+      const t = performance.now();
+      if (t - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { onDbl(e.clientX, e.clientY); lastTap.t = 0; }
+      else { lastTap = { t, x: e.clientX, y: e.clientY }; onClick(e.clientX, e.clientY, e); }
+    }
+    down = null;
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') onHover(-1, -1, false); });
   el.addEventListener('wheel', e => {
     e.preventDefault(); VIEW.anim = null;
     const f = Math.exp(-e.deltaY * 0.0015);
