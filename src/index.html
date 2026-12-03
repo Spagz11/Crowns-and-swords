@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crown &amp; Lineage</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="globe"></canvas>
+<canvas id="fx"></canvas>
+
+<div id="player" class="hud"></div>
+
+<div id="hud-right">
+  <div class="hbtns">
+    <div class="hb" id="btn-help" data-tip="How to play"><span>♛</span><small>Menu</small></div>
+    <div class="hb" id="btn-ledger" data-tip="Your realm, court and chronicle"><span>✉</span><small>Ledger</small></div>
+    <div class="hb" id="btn-globe" data-tip="Zoom out to see the whole globe"><span>◍</span><small>Globe</small></div>
+  </div>
+  <div id="date" class="hud"></div>
+</div>
+
+<div id="mapmodes">
+  <span data-mode="realms" class="on">Realms</span><span data-mode="culture">Cultures</span><span data-mode="faith">Faiths</span><span data-mode="dev">Development</span>
+</div>
+
+<div id="wars"></div>
+<div id="panel" class="hidden"><div class="closex">✕</div><div class="body"></div></div>
+<div id="start" class="hidden"></div>
+<div id="log"></div>
+<div id="toasts"></div>
+<div id="tooltip"></div>
+<div id="uitip"></div>
+
+<div id="bottombar">
+  <div class="hints">Drag: turn the globe &nbsp; Wheel: closer / farther &nbsp; Double-click a land: travel there &nbsp; Space: pause &nbsp; G: back</div>
+  <div class="go">Return to the World</div>
+</div>
+
+<div id="modal"></div>
+<div id="loading"><div class="lt1">Crown &amp; Lineage</div><div class="lt2">A chronicle of houses and kingdoms</div><div id="loadmsg">Preparing quills…</div></div>
+
+<script>/*LIBS*/</script>
+<script>const LAND_TOPO = /*TOPO*/;</script>
+<script>/*GAME*/</script>
+</body>
+</html>
