@@ -150,3 +150,19 @@ button.big { width: 100%; font-size: 16px; padding: 10px; background: linear-gra
 #loading.gone { opacity: 0; pointer-events: none; }
 .lt1 { font-size: 54px; color: #e8c47a; letter-spacing: 4px; text-shadow: 0 2px 0 #000; } .lt2 { font-style: italic; color: var(--muted); margin: 6px 0 30px; font-size: 18px; }
 #loadmsg { color: #d8c8a0; font-size: 15px; }
+
+/* ---------- elections ---------- */
+.small { font-size: 12px; line-height: 1.4; }
+.elist { display: flex; flex-direction: column; gap: 4px; }
+.elrow { display: grid; grid-template-columns: minmax(0, 1fr) 60px 34px auto; align-items: center; gap: 6px; font-size: 12.5px; }
+.elrow .chip { overflow: hidden; white-space: nowrap; }
+.elbar { height: 7px; background: #120c08; border: 1px solid #4a3a22; position: relative; }
+.elbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--gold2); }
+.tbtns { display: flex; gap: 2px; }
+.mini-btn { padding: 2px 6px; font-size: 12px; min-width: 24px; }
+.rigged { color: #e07a62; }
+.elres { margin: 10px auto 0; max-width: 380px; text-align: left; }
+.elr { display: grid; grid-template-columns: 1fr 120px 40px; gap: 8px; align-items: center; font-size: 14px; color: #3a2a18; padding: 2px 0; }
+.elr.win { font-weight: bold; }
+.elr .elbar { background: #d8c49a; border-color: #8a6a3a; } .elr .elbar i { background: #8a3a1a; }
+.sflav { font-size: 11.5px; color: var(--muted); font-style: italic; margin: -2px 0 4px 34px; line-height: 1.35; }

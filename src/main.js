@@ -6,7 +6,7 @@
   const msg = t => { document.getElementById('loadmsg').textContent = t; };
   try {
     await buildWorld(LAND_TOPO, msg);
-    initGame((Date.now() % 100000) + 1);
+    initHistory((Date.now() % 100000) + 1);
     initRenderer();
     rebuildOverlay();
     initUI();

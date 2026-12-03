@@ -1,7 +1,7 @@
 import fs from 'fs';
 const r = p => fs.readFileSync(p, 'utf8');
 const libs = ['node_modules/d3-array/dist/d3-array.min.js', 'node_modules/d3-geo/dist/d3-geo.min.js', 'node_modules/topojson-client/dist/topojson-client.min.js'].map(r).join('\n;\n');
-const game = ['src/data.js', 'src/world.js', 'src/sim.js', 'src/render.js', 'src/ui.js', 'src/main.js'].map(r).join('\n');
+const game = ['src/data.js', 'src/history.js', 'src/world.js', 'src/sim.js', 'src/politics.js', 'src/render.js', 'src/ui.js', 'src/main.js'].map(r).join('\n');
 const topo = r('node_modules/world-atlas/land-50m.json');
 let html = r('src/index.html');
 html = html.replace('/*STYLE*/', () => r('src/style.css')).replace('/*LIBS*/', () => libs).replace('/*TOPO*/', () => topo).replace('/*GAME*/', () => game);

@@ -228,7 +228,7 @@ function buildProvinces(mask) {
   const W = GRID.w, H = GRID.h, ppd = GRID.ppd;
   const R = PROV_REGION;
   // 1. seeds on a fibonacci sphere, density by terrain
-  const N = 11000, seeds = [];
+  const N = 24000, seeds = [];
   const golden = Math.PI * (3 - Math.sqrt(5));
   srand(4242);
   for (let i = 0; i < N; i++) {
@@ -241,7 +241,7 @@ function buildProvinces(mask) {
     const t = terrainAt(lat, lon);
     const keep = { desert: 0.32, steppe: 0.45, taiga: 0.45, tundra: 0.28, mountains: 0.75, jungle: 0.7 }[t] ?? 1;
     // Europe/Med a bit denser, far east sparser
-    const euro = lon < 45 && lat > 30 ? 1 : 0.7;
+    const euro = lon < 32 && lat > 35 ? 1 : lon < 50 && lat > 28 ? 0.7 : 0.38;
     if (rand() > keep * euro) continue;
     seeds.push({ lat, lon });
   }

@@ -223,8 +223,10 @@ function renderFx() {
   }
   // realm names (ink on parchment)
   if (VIEW.mode === 'realms') {
-    for (const [id, R] of G.realms) {
-      if (R.provs.length < (zoom > 2.5 ? 2 : zoom > 1.6 ? 3 : 5)) continue;
+    const placed = [];
+    const order = [...G.realms.entries()].sort((a, b) => b[1].provs.length - a[1].provs.length);
+    for (const [id, R] of order) {
+      if (R.provs.length < (zoom > 2.5 ? 1 : zoom > 1.6 ? 3 : 5)) continue;
       const s = latLonToScreen(R.labelLat, R.labelLon); if (s.z < 0.3) continue;
       const c = C(id);
       const size = clamp(Math.sqrt(R.provs.length) * 4.2 * Math.sqrt(zoom) * 0.75, 9, 34);
@@ -232,6 +234,9 @@ function renderFx() {
       ctx.font = `${c.tier >= 2 ? '' : 'italic '}${size}px "Palatino Linotype", "Book Antiqua", Georgia, serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const label = (c.tier >= 2 ? c.title.toUpperCase().split('').join(' ') : c.title);
+      const tw = ctx.measureText(label).width, box = [s.x - tw / 2 - 4, s.y - size * 0.6, s.x + tw / 2 + 4, s.y + size * 0.6];
+      if (placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      placed.push(box);
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(240,225,185,0.55)'; ctx.strokeText(label, s.x, s.y);
       ctx.fillStyle = 'rgba(45,28,14,0.95)'; ctx.fillText(label, s.x, s.y);
     }

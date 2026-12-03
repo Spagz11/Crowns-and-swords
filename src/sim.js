@@ -5,7 +5,7 @@
 
 const G = {
   t: 0, chars: [], dyns: [], wars: [], truce: new Map(), player: -1, playerDyn: -1,
-  log: [], dirty: true, realm: null, realms: new Map(), nextWar: 1, over: false, started: false,
+  log: [], reps: [], dirty: true, realm: null, realms: new Map(), nextWar: 1, over: false, started: false,
   eventCooldown: 3, pendingEvents: [],
 };
 const P = () => WORLD.provinces;
@@ -16,10 +16,10 @@ const monthOf = t => ((t % 12) + 12) % 12;
 const dateStr = t => `${GAME.MONTHS[monthOf(t)]} ${yearOf(t)}`;
 
 // ---------------------------------------------------------------- dynasties
-function newDynasty(culture) {
+function newDynasty(culture, fixed) {
   const used = new Set(G.dyns.map(d => d.base));
-  let base, g = 0; do { base = placeName(culture); } while (used.has(base) && g++ < 40);
-  const d = { id: G.dyns.length, base, culture, name: (DYN_PREFIX[culture] ?? '') + base, prestige: 0, coa: makeCoa() };
+  let base = fixed, g = 0; if (!base) do { base = placeName(culture); } while (used.has(base) && g++ < 40);
+  const d = { id: G.dyns.length, base, culture, name: fixed || (DYN_PREFIX[culture] ?? '') + base, prestige: 0, coa: makeCoa() };
   G.dyns.push(d); return d.id;
 }
 function makeCoa() {
@@ -69,10 +69,11 @@ function fullName(c) {
 }
 function titleOf(c) {
   if (c.tier < 0 || !c.title) return c.female ? 'Lady' : 'Lord';
+  if (c.rank) return c.rank[c.female ? 1 : 0];
   return TIERS[c.tier].ruler[c.female ? 1 : 0];
 }
 function styledName(c) { return c.tier >= 0 ? `${titleOf(c)} ${c.name}` : c.name; }
-function realmTitle(c) { return c.tier >= 0 ? `${TIERS[c.tier].name} of ${c.title}` : 'Unlanded'; }
+function realmTitle(c) { return c.tier >= 0 ? (c.realmName || `${TIERS[c.tier].name} of ${c.title}`) : 'Unlanded'; }
 
 function comeOfAge(c, init) {
   if (c.adultDone) return; c.adultDone = true;
@@ -124,7 +125,11 @@ function onLandless(o) {
   for (const v of vs) v.liege = o.liege;
   if (o.liege >= 0) o.host = o.liege;
   o.tier = -1; o.liege = -1; o.capital = -1;
-  if (o.id === G.player) endGame(`${fullName(o)} has lost every last county. Landless, House ${G.dyns[o.dyn]?.name || ''} fades from the chronicles.`);
+  if (o.id === G.player) {
+    const kin = G.playerDyn >= 0 && G.chars.filter(x => alive(x) && isRuler(x) && x.dyn === G.playerDyn && x.id !== o.id).sort((a, b) => topOf(b).tier - topOf(a).tier || b.holdings.length - a.holdings.length)[0];
+    if (kin) { G.player = kin.id; addLog(`${fullName(o)} has lost every county. House ${G.dyns[o.dyn].name} endures through ${fullName(kin)}, whom you now play.`, [kin.id], 'bad', true); }
+    else endGame(`${fullName(o)} has lost every last county. Landless, House ${G.dyns[o.dyn]?.name || ''} fades from the chronicles.`);
+  }
 }
 function makeRuler(c, provs, tier, liege) {
   for (const p of provs) setHolder(p, c.id);
@@ -140,7 +145,7 @@ const isRuler = c => alive(c) && c.holdings.length > 0;
 const independent = c => isRuler(c) && c.liege < 0;
 
 function refreshRealms() {
-  G.realms = new Map();
+  G.realms = new Map(); G.levyMax = new Map();
   const prov = P();
   G.realmOf = new Int32Array(prov.length).fill(-1);
   for (const p of prov) {
@@ -149,15 +154,20 @@ function refreshRealms() {
     G.realmOf[p.id] = t.id;
     if (!G.realms.has(t.id)) G.realms.set(t.id, { id: t.id, provs: [], levyMax: 0, income: 0 });
     const R = G.realms.get(t.id); R.provs.push(p.id);
-    R.levyMax += Math.round(p.dev * 55 * (p.holder === t.id ? 1 : 0.6));
+    let h = C(p.holder), g = 0; G.levyMax.set(h.id, (G.levyMax.get(h.id) || 0) + p.dev * 55 * (h.gov === 'republic' ? 1.8 : 1)); // republics hire mercenaries
+    while (h.liege >= 0 && g++ < 10) { h = C(h.liege); G.levyMax.set(h.id, (G.levyMax.get(h.id) || 0) + p.dev * 33); }
   }
+  for (const [id, R] of G.realms) R.levyMax = Math.round(G.levyMax.get(id) || 0);
   G.vassalsOf = new Map();
   for (const c of G.chars) if (isRuler(c) && c.liege >= 0) { if (!G.vassalsOf.has(c.liege)) G.vassalsOf.set(c.liege, []); G.vassalsOf.get(c.liege).push(c.id); }
   for (const [id, R] of G.realms) {
     let la = 0, lo = 0; for (const p of R.provs) { la += prov[p].lat; lo += prov[p].lon; }
     la /= R.provs.length; lo /= R.provs.length;
     let best = R.provs[0], bd = 1e9; for (const p of R.provs) { const d = (prov[p].lat - la) ** 2 + (prov[p].lon - lo) ** 2; if (d < bd) { bd = d; best = p; } }
-    R.labelLat = (la + prov[best].lat) / 2; R.labelLon = (lo + prov[best].lon) / 2;
+    // label on the realm's own land: the most 'interior' province near the centroid
+    let bestI = best, bs = -1e9;
+    for (const p of R.provs) { const inner = prov[p].neighbors.filter(n => G.realmOf[n] === id).length; const d = Math.hypot(prov[p].lat - la, (prov[p].lon - lo) * Math.cos(la * Math.PI / 180)); const sc = inner * 1.5 - d; if (sc > bs) { bs = sc; bestI = p; } }
+    R.labelLat = prov[bestI].lat; R.labelLon = prov[bestI].lon;
     const c = C(id); if (!c.color) c.color = freshColor();
     c.levy = Math.min(c.levy, R.levyMax);
   }
@@ -166,6 +176,7 @@ function refreshRealms() {
 }
 const vassalsOf = c => (G.vassalsOf.get(c.id) || []).map(C);
 const realmOfChar = c => G.realms.get(topOf(c).id);
+const levyMaxOf = c => Math.round(G.levyMax.get(c.id) || 0);
 function demesneLimit(c) { return 2 + Math.floor(stat(c, 'stw') / 4) + (c.tier >= 2 ? 1 : 0); }
 function realmAdjacent(aTop, bTop) {
   const A = G.realms.get(aTop), set = new Set(); if (!A) return false;
@@ -221,7 +232,7 @@ function addLog(text, chars = [], kind = 'info', toast = false) {
 }
 const playerChar = () => C(G.player);
 const playerTop = () => topOf(playerChar());
-const involvesPlayer = ids => ids.some(id => { const c = C(id); return c && (topOf(c).id === playerTop().id || c.host === G.player || c.dyn === G.playerDyn); });
+const involvesPlayer = ids => G.player >= 0 && ids.some(id => { const c = C(id); return c && (topOf(c).id === playerTop().id || c.host === G.player || (G.playerDyn >= 0 && c.dyn === G.playerDyn)); });
 
 // ---------------------------------------------------------------- setup
 function initGame(seed) {
@@ -332,7 +343,7 @@ function marry(a, b, silent) {
   if (!silent && (involvesPlayer([a.id, b.id]))) addLog(`${fullName(a)} has married ${fullName(b)}.`, [a.id, b.id], 'family', true);
 }
 function canMarry(a, b) {
-  return alive(a) && alive(b) && a.spouse == null && b.spouse == null && a.female !== b.female && age(a) >= 16 && age(b) >= 16 && !isClose(a, b) && a.id !== b.id && !(a.dyn >= 0 && a.dyn === b.dyn && (a.father === b.father && a.father != null));
+  return !a.celibate && !b.celibate && alive(a) && alive(b) && a.spouse == null && b.spouse == null && a.female !== b.female && age(a) >= 16 && age(b) >= 16 && !isClose(a, b) && a.id !== b.id && !(a.dyn >= 0 && a.dyn === b.dyn && (a.father === b.father && a.father != null));
 }
 function hostOf(c) { return c.host >= 0 && alive(C(c.host)) ? C(c.host) : c; }
 function marriageAcceptance(proposer, mine, theirs) {
@@ -381,11 +392,12 @@ function tick() {
   // AI
   for (const [id] of G.realms) { const c = C(id); if ((id + G.t) % 3 === 0 && c.id !== G.player) aiRuler(c); }
   for (const c of alives) if (alive(c) && isRuler(c) && c.liege >= 0 && (c.id + G.t) % 6 === 0 && c.id !== G.player) aiVassal(c);
-  if (G.t % 12 === 0) { aiMarriages(); fadeObscure(); }
+  for (const rep of G.reps) if (rep.next != null && now() >= rep.next && alive(C(rep.holder))) holdElection(rep, 'term');
+  if (G.t % 12 === 0) { aiMarriages(); fadeObscure(); aiCampaigns(); }
   if (G.t % 24 === 0) for (const c of G.chars) if (c.opm.length) c.opm = c.opm.filter(m => m.until > now());
   if (G.dirty) refreshRealms();
   // levy regen
-  for (const [id, R] of G.realms) { const c = C(id); if (!atWar(id)) c.levy = Math.min(R.levyMax, c.levy + R.levyMax * 0.05); else c.levy = Math.min(R.levyMax, c.levy + R.levyMax * 0.012); }
+  for (const [id, mx] of G.levyMax) { const c = C(id); if (!alive(c)) continue; c.levy = Math.min(mx, c.levy + mx * (atWar(id) ? 0.012 : 0.05)); }
   playerEvents();
   if (yearOf(G.t) >= 1453) endGame('The age has ended.');
 }
@@ -396,12 +408,14 @@ function income(c) {
   sorted.forEach((d, i) => g += d * 0.1 * (i >= sorted.length - over ? 0.4 : 1));
   g *= 1 + stat(c, 'stw') * 0.035;
   if (has(c, 'greedy')) g *= 1.15; if (has(c, 'generous')) g *= 0.9;
+  if (c.gov === 'republic') g *= 1.6; // trade
   return g;
 }
 function economy(c) {
   let g = income(c);
   if (c.liege >= 0) { const tax = g * 0.2; g -= tax; C(c.liege).gold += tax; }
   if (c.liege < 0 && atWar(c.id)) g -= c.levy * 0.0012;
+  if (c.mercs) g -= c.mercs * 0.003;
   c.gold += g;
   c.prestige += (c.tier >= 0 ? TIERS[c.tier].prestige : 0) * (c.liege < 0 ? 1 : 0.5) + stat(c, 'dip') * 0.03;
   c.piety += 0.25 + stat(c, 'lrn') * 0.03 + (has(c, 'zealous') ? 0.5 : 0) - (has(c, 'cynical') ? 0.2 : 0);
@@ -464,6 +478,7 @@ function heirsOf(c) {
   return [];
 }
 function succession(c) {
+  if (c.rep != null && G.reps[c.rep]) { const w = holdElection(G.reps[c.rep], 'death'); G.succHeir = w ? w.id : -1; return; }
   const heirs = heirsOf(c);
   let primary = heirs[0];
   const wasPlayer = c.id === G.player;
@@ -485,7 +500,7 @@ function succession(c) {
   const oldTier = c.tier, oldTitle = c.title, oldColor = c.color;
   for (const p of keep) setHolder(p, primary.id);
   if (!wasIndependentHeir || primary.tier < oldTier) {
-    if (primary.tier <= oldTier) { primary.title = oldTitle; primary.capital = cap; }
+    if (primary.tier <= oldTier) { primary.title = oldTitle; primary.capital = cap; primary.realmName = c.realmName; primary.rank = c.rank; primary.gov = c.gov; }
     primary.tier = Math.max(primary.tier, oldTier);
     if (!wasIndependentHeir) primary.liege = c.liege === primary.id ? -1 : c.liege;
   }
@@ -494,12 +509,12 @@ function succession(c) {
   primary.gold += Math.max(0, c.gold); primary.prestige += c.prestige * 0.5; primary.piety += c.piety * 0.3;
   primary.levy = Math.max(primary.levy, c.levy);
   primary.claims.push(...c.claims.filter(p => !primary.claims.includes(p)));
+  primary.titleClaims = [...new Set([...(primary.titleClaims || []), ...(c.titleClaims || [])])].filter(t => t !== primary.title);
   rest.forEach((p, i) => { const h = others[i % others.length]; setHolder(p, h.id); h.liege = primary.id; h.host = h.id; if (h.tier < 0) h.tier = 0; h.title = P()[h.capital].name; });
   for (const o of others) if (o.holdings.length >= 4) o.tier = 1; else o.tier = Math.max(0, Math.min(o.tier, 0));
   for (const v of vass) if (alive(v) && v.id !== primary.id) v.liege = primary.id;
   // wars pass to heir
-  for (const w of G.wars) { if (w.att === c.id) w.att = topOf(primary).id; if (w.def === c.id) w.def = topOf(primary).id; w.attAllies = w.attAllies.map(x => x === c.id ? primary.id : x); w.defAllies = w.defAllies.map(x => x === c.id ? primary.id : x); }
-  for (const w of G.wars.slice()) if (w.att === w.def) endWar(w, 'white', 'The war ended with the death of its leader.');
+  replaceInWars(c.id, primary.id);
   // independence wars: if heir is the liege now, fine
   if (others.length && (wasPlayer || involvesPlayer([primary.id]))) addLog(`The realm of ${c.name} was partitioned among ${others.length + 1} heirs.`, [primary.id, ...others.map(o => o.id)], 'bad', wasPlayer);
   if (wasPlayer) {
@@ -518,6 +533,10 @@ function succession(c) {
   G.dirty = true;
 }
 
+function replaceInWars(oldId, newId) {
+  for (const w of G.wars) { if (w.att === oldId) w.att = newId; if (w.def === oldId) w.def = newId; w.attAllies = w.attAllies.map(x => x === oldId ? newId : x); w.defAllies = w.defAllies.map(x => x === oldId ? newId : x); }
+  for (const w of G.wars.slice()) if (w.att === w.def || sideOf(w, w.att) === sideOf(w, w.def) && w.attAllies.includes(w.def)) endWar(w, 'white', 'The war ended with the death of its leader.');
+}
 function endGame(msg) { G.over = true; if (typeof onGameOver === 'function') onGameOver(msg); }
 
 // ---------------------------------------------------------------- claims & schemes
@@ -571,15 +590,18 @@ function sideOf(w, id) { if (w.att === id || w.attAllies.includes(id)) return 'a
 const truceKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
 const hasTruce = (a, b) => (G.truce.get(truceKey(a, b)) || -1) > now();
 
-function availableCBs(a, b) { // a,b: top lieges (or a vassal for independence)
+function availableCBs(a, b) { // a,b: top lieges (or a vassal for independence / throne claims)
   const out = [];
   if (a.id === b.id) return out;
-  if (a.liege >= 0) { // vassal: independence only vs own liege
+  if ((a.titleClaims || []).includes(b.title) && independent(b) && topOf(a).id !== b.id && !hasTruce(topOf(a).id, b.id))
+    out.push({ type: 'throne', name: `Claim the Throne of ${b.title}`, targets: [b.capital, ...b.holdings.filter(p => p !== b.capital).sort((x, y) => P()[y].dev - P()[x].dev).slice(0, 2)], cost: {} });
+  if (a.liege >= 0) { // vassal: independence vs own liege (plus throne claims above)
     if (topOf(a).id === b.id) out.push({ type: 'independence', name: 'Independence War', targets: a.holdings.slice(), cost: {} });
     return out;
   }
   if (b.liege >= 0) return out;
   if (hasTruce(a.id, b.id)) return out;
+  if (b.gov === 'theocracy' && FAITHS[a.faith].family === FAITHS[b.faith].family) return out; // none dare attack the Holy See
   const R = G.realms.get(b.id); if (!R) return out;
   const claims = a.claims.filter(p => G.realmOf[p] === b.id);
   if (claims.length) out.push({ type: 'claim', name: `Press Claim on ${P()[claims[0]].name}${claims.length > 1 ? ` (+${claims.length - 1})` : ''}`, targets: claims.slice(0, 3), cost: {} });
@@ -606,6 +628,7 @@ function declareWar(a, b, cb) {
     for (const al of alliesOf(defTop)) if (!atWar(al.id) && al.id !== a.id && !w.attAllies.includes(al.id) && op(al, defTop) > -10 && chance(0.8)) w.defAllies.push(al.id);
   }
   G.wars.push(w);
+  for (const [id, share] of [[w.def, 0.7], [w.att, 0.35]]) { const c = C(id); if (c.id !== G.player && c.gold > 80) hireMercs(c, c.gold * share * (c.gov === 'republic' ? 1.2 : 1)); }
   const msg = `${fullName(a)} has declared war on ${fullName(defTop)}: ${cb.name}.`;
   const pl = [w.att, w.def, ...w.attAllies, ...w.defAllies].includes(playerTop().id);
   const near = pl || realmAdjacent(playerTop().id, a.id) || realmAdjacent(playerTop().id, defTop.id);
@@ -617,16 +640,19 @@ function declareWar(a, b, cb) {
 }
 function sideStrength(w, side) {
   const ids = side === 'att' ? [w.att, ...w.attAllies] : [w.def, ...w.defAllies];
-  let s = 0; for (const id of ids) { const c = C(id); if (!alive(c)) continue; s += c.levy * (id === (side === 'att' ? w.att : w.def) ? 1 : 0.5); }
+  let s = 0; for (const id of ids) { const c = C(id); if (!alive(c)) continue; s += (c.levy + (c.mercs || 0)) * (id === (side === 'att' ? w.att : w.def) ? 1 : 0.5); }
+  if (w.cb === 'throne' && side === 'att') s *= 1.5; // adventurers flock to a claimant's banner
   return s;
 }
-function sideProvs(w, side) { const ids = new Set(side === 'att' ? [w.att, ...w.attAllies] : [w.def, ...w.defAllies]); const out = []; P().forEach(p => { if (p.holder >= 0 && ids.has(topOf(C(p.holder)).id)) out.push(p.id); }); if (w.cb === 'independence' && side === 'att') { const own = new Set([w.att, ...w.attAllies]); P().forEach(p => { if (p.holder >= 0 && (own.has(p.holder) || own.has(C(p.holder).liege))) out.push(p.id); }); } return [...new Set(out)]; }
+function underAny(h, ids) { let g = 0; while (h && g++ < 12) { if (ids.has(h.id)) return true; h = h.liege >= 0 ? C(h.liege) : null; } return false; }
+function sideProvs(w, side) { return P().filter(p => provSide(w, p.id) === side).map(p => p.id); }
 function attSideIds(w) { return [w.att, ...w.attAllies]; }
 function provSide(w, pid) {
   const p = P()[pid]; if (p.holder < 0) return null;
   const h = C(p.holder);
-  if (w.cb === 'independence') { const rebels = new Set([w.att, ...w.attAllies]); if (rebels.has(h.id) || rebels.has(h.liege)) return 'att'; if (topOf(h).id === w.def) return 'def'; return null; }
-  return sideOf(w, topOf(h).id);
+  if (underAny(h, new Set([w.att, ...w.attAllies]))) return 'att';
+  if (underAny(h, new Set([w.def, ...w.defAllies]))) return 'def';
+  return null;
 }
 function warTick(w) {
   const A = C(w.att), D = C(w.def);
@@ -641,8 +667,8 @@ function warTick(w) {
     const ratio = Math.max(pa, pd) / Math.max(1, Math.min(pa, pd));
     const lossL = clamp(0.22 + 0.12 * ratio, 0.2, 0.6), lossW = 0.06 + rand() * 0.08;
     const killed = { att: 0, def: 0 };
-    for (const id of win === 'att' ? attSideIds(w) : [w.def, ...w.defAllies]) { const c = C(id); killed[win] += c.levy * lossW; c.levy *= 1 - lossW; }
-    for (const id of lose === 'att' ? attSideIds(w) : [w.def, ...w.defAllies]) { const c = C(id); killed[lose] += c.levy * lossL; c.levy *= 1 - lossL; }
+    for (const id of win === 'att' ? attSideIds(w) : [w.def, ...w.defAllies]) { const c = C(id); killed[win] += (c.levy + (c.mercs || 0)) * lossW; c.levy *= 1 - lossW; c.mercs = (c.mercs || 0) * (1 - lossW); }
+    for (const id of lose === 'att' ? attSideIds(w) : [w.def, ...w.defAllies]) { const c = C(id); killed[lose] += (c.levy + (c.mercs || 0)) * lossL; c.levy *= 1 - lossL; c.mercs = (c.mercs || 0) * (1 - lossL); }
     const pts = clamp(Math.round(10 + 8 * ratio), 10, 35);
     w.battle = clamp(w.battle + (win === 'att' ? pts : -pts), -60, 60);
     const fronts = sideProvs(w, lose);
@@ -670,7 +696,8 @@ function warTick(w) {
     }
     if (!cands.length) continue;
     const target = P()[cands[0]];
-    const months = (2 + target.dev / 3) * TERRAIN[target.terrain].def;
+    const hd = target.holder >= 0 ? C(target.holder) : null;
+    const months = (2 + target.dev / 3) * TERRAIN[target.terrain].def * (hd && hd.capital === target.id && (hd.gov === 'republic' || hd.gov === 'theocracy') ? 2 : 1);
     target.siege += clamp(mine / Math.max(1, theirs + 200), 0.3, 2) / months;
     if (target.siege >= 1) {
       target.siege = 0; target.occupier = lead(side).id;
@@ -712,14 +739,31 @@ function warTick(w) {
   }
   if (dur > 72) endWar(w, 'white', 'Exhausted, both sides agreed to a white peace.');
 }
+function usurp(a, b) {
+  const keep = { title: b.title, realmName: b.realmName, rank: b.rank, tier: b.tier, color: b.color, gov: b.gov, cap: b.capital };
+  for (const v of G.chars) if (alive(v) && v.liege === b.id && v.id !== a.id) v.liege = a.id;
+  const wasPlayerB = b.id === G.player;
+  if (a.liege >= 0) a.liege = -1;
+  if (wasPlayerB && b.dyn !== a.dyn) { /* onLandless decides the player's fate */ }
+  for (const p of b.holdings.slice()) setHolder(p, a.id);
+  Object.assign(a, { title: keep.title, realmName: keep.realmName, rank: keep.rank, tier: Math.max(a.tier, keep.tier), color: keep.color, gov: keep.gov || 'monarchy', capital: keep.cap });
+  a.titleClaims = (a.titleClaims || []).filter(t => t !== keep.title);
+  if (alive(b)) b.titleClaims = [...new Set([...(b.titleClaims || []), keep.title])];
+  for (const x of G.chars) if (alive(x) && x.liege < 0 && x.id !== a.id && (x.titleClaims || []).includes(keep.title)) { /* rival claimants keep their claims */ }
+  G.dirty = true;
+}
+function mercRate(c) { return c.gov === 'republic' ? 9 : 5; } // men per gold
+function hireMercs(c, gold) { gold = Math.max(0, Math.min(gold, c.gold)); c.gold -= gold; c.mercs = (c.mercs || 0) + gold * mercRate(c); return Math.round(gold * mercRate(c)); }
 function endWar(w, result, note) {
   G.wars = G.wars.filter(x => x !== w);
+  for (const id of [w.att, w.def, ...w.attAllies, ...w.defAllies]) { const c = C(id); if (c && !atWar(id)) c.mercs = 0; }
   const A = C(w.att), D = C(w.def);
   for (const p of P()) if (p.occupier >= 0 && [w.att, w.def, ...w.attAllies, ...w.defAllies].includes(p.occupier)) { p.occupier = -1; p.siege = 0; }
   for (const p of P()) p.siege = 0;
   let text;
   if (result === 'att') {
-    if (w.cb === 'independence') { A.liege = -1; A.color = freshColor(); for (const al of w.attAllies) if (alive(C(al))) { C(al).liege = -1; C(al).color = freshColor(); } text = `${fullName(A)} has won independence from ${fullName(D)}!`; }
+    if (w.cb === 'throne') { usurp(A, D); text = `${fullName(A)} has seized the throne of ${A.title}!`; }
+    else if (w.cb === 'independence') { A.liege = -1; A.color = freshColor(); for (const al of w.attAllies) if (alive(C(al))) { C(al).liege = -1; C(al).color = freshColor(); } text = `${fullName(A)} has won independence from ${fullName(D)}!`; }
     else { for (const p of w.targets) if (alive(A) && provSide(w, p) === 'def') setHolder(p, A.id); text = `${fullName(A)} won the ${w.name} against ${fullName(D)}.`; }
     A.prestige += 100; D.prestige -= 50; addOpm(D, A, -30, 'Defeated me in war', 120);
   } else if (result === 'def') {
@@ -742,7 +786,7 @@ function canProclaim(c) {
 function proclaim(c) {
   const p = canProclaim(c); if (!p || !p.ok) return false;
   c.gold -= p.T.cost.gold; c.prestige -= p.T.cost.prestige; c.tier = p.tier;
-  if (p.tier >= 2) c.title = G.dyns[c.dyn] ? (chance(0.5) ? P()[c.capital].name : G.dyns[c.dyn].base) : c.title;
+  c.realmName = null; c.rank = null;
   addLog(`${fullName(c)} has proclaimed the ${TIERS[c.tier].name} of ${c.title}!`, [c.id], 'good', c.id === G.player || realmAdjacent(playerTop().id, c.id));
   G.dirty = true; return true;
 }
@@ -759,9 +803,20 @@ function aggression(c) {
   return Math.max(0.1, a);
 }
 function allyStrength(t) { return alliesOf(t).reduce((s, a) => s + a.levy * 0.5, 0); }
+function aiThrone(c) {
+  if (atWar(c.id) || !(c.titleClaims || []).length || !chance(0.05 * aggression(c))) return false;
+  for (const t of c.titleClaims) {
+    const b = [...G.realms.keys()].map(C).find(x => x.title === t && independent(x)); if (!b || b.id === topOf(c).id || b.id === G.player && G.t < 6) continue;
+    const cb = availableCBs(c, b).find(x => x.type === 'throne'); if (!cb) continue;
+    const mine = (c.levy + (c.liege < 0 ? allyStrength(c) : 0)) * 1.5, theirs = b.levy + allyStrength(b);
+    if (mine > theirs * (has(c, 'ambitious') ? 0.7 : 1.0)) { declareWar(c, b, cb); return true; }
+  }
+  return false;
+}
 function aiRuler(c) {
   if (!alive(c) || !independent(c)) return;
   const R = G.realms.get(c.id); if (!R) return;
+  if (aiThrone(c)) return;
   // titles
   const pr = canProclaim(c); if (pr && pr.ok && chance(0.5)) { proclaim(c); return; }
   // grant extra land to family/new nobles to respect demesne limit
@@ -787,7 +842,7 @@ function aiRuler(c) {
   }
   // fabricate claims
   if (!c.claimJob && chance(0.03 * aggression(c))) {
-    const nb = neighborsOfRealm(c.id); if (nb.length) { const b = borderProvs(c.id, pick(nb)); if (b.length && c.gold > 60) startClaim(c, pick(b)); }
+    const nb = neighborsOfRealm(c.id).filter(x => !(C(x).gov === 'theocracy' && FAITHS[C(x).faith].family === FAITHS[c.faith].family)); if (nb.length) { const b = borderProvs(c.id, pick(nb)); if (b.length && c.gold > 60) startClaim(c, pick(b)); }
   }
   // settle free lands
   const free = freeNeighbors(c.id);
@@ -810,15 +865,14 @@ function settle(c, p) {
 }
 function aiVassal(v) {
   if (!alive(v) || v.liege < 0) return;
+  if (aiThrone(v)) return;
   const l = C(v.liege);
   const t = topOf(v);
   if (atWar(v.id) || atWar(t.id) && chance(0.7)) return;
   const o = op(v, l);
   if (o < -30) {
     const R = G.realms.get(t.id);
-    let my = v.levy || 0; const myProvs = P().filter(p => p.holder === v.id || (p.holder >= 0 && C(p.holder).liege === v.id));
-    my = myProvs.reduce((s, p) => s + p.dev * 55, 0);
-    v.levy = my;
+    const my = v.levy || 0;
     if (my > (t.levy || 1) * 0.35 && chance(0.12 * aggression(v))) {
       const cb = availableCBs(v, t).find(x => x.type === 'independence');
       if (cb) {
@@ -830,7 +884,7 @@ function aiVassal(v) {
 }
 function aiMarriages() {
   const singles = G.chars.filter(c => alive(c) && c.spouse == null && age(c) >= 16 && age(c) <= 45 && (c.host >= 0 || isRuler(c)) && c.id !== G.player);
-  const byFam = { dawn: [], star: [], old: [], wheel: [] };
+  const byFam = { christian: [], islam: [], pagan: [], dharmic: [] };
   for (const s of singles) byFam[FAITHS[s.faith].family].push(s);
   shuffle(singles);
   for (const s of singles) {
@@ -854,8 +908,9 @@ function aiMarriages() {
 }
 
 function fadeObscure() {
+  const repDyns = new Set(G.reps.flatMap(r => r.fams));
   for (const c of G.chars) {
-    if (!alive(c) || isRuler(c) || age(c) < 18 || c.dyn === G.playerDyn || c.host === G.player) continue;
+    if (!alive(c) || isRuler(c) || age(c) < 18 || c.celibate || (c.dyn >= 0 && (c.dyn === G.playerDyn || repDyns.has(c.dyn))) || c.host === G.player) continue;
     const near = [...parents(c), ...siblings(c), ...kids(c)]; if (c.spouse != null) near.push(C(c.spouse));
     if (near.some(x => isRuler(x))) continue;
     if (chance(0.3)) { c.died = now(); c.deathCause = 'obscurity'; if (c.spouse != null && C(c.spouse).spouse === c.id) C(c.spouse).spouse = null; }

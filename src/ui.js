@@ -190,8 +190,10 @@ function charPanel(c) {
   const sib = siblings(c); if (sib.length) h += `<div><span>Siblings</span><div class="chips">${sib.map(k => charChip(k.id)).join('')}</div></div>`;
   h += `</div>`;
   if (isRuler(c) && c.liege < 0 && G.started) {
-    const heirs = heirsOf(c).slice(0, 3); if (heirs.length) h += `<div class="sec">Line of Succession</div><div class="chips">${heirs.map((x, i) => charChip(x.id, i === 0 ? ' ★' : '')).join('')}</div>`;
+    const heirs = (c.gov || 'monarchy') === 'monarchy' ? heirsOf(c).slice(0, 3) : []; if (heirs.length) h += `<div class="sec">Line of Succession</div><div class="chips">${heirs.map((x, i) => charChip(x.id, i === 0 ? ' ★' : '')).join('')}</div>`;
   }
+  if (repOf(c)) h += electionHTML(repOf(c));
+  if ((c.titleClaims || []).length) h += `<div class="sec">Claims on Thrones</div><div class="holdings">${c.titleClaims.map(t => `<span class="pchip" data-tip="A claim to rule ${t}. It can be pressed in a war, even as a vassal.">♛ ${t}</span>`).join('')}</div>`;
   if (c.claims.length) h += `<div class="sec">Claims</div><div class="holdings">${c.claims.map(p => `<span class="pchip" data-prov="${p}">${P()[p].name}</span>`).join('')}</div>`;
   if (c.scheme) h += `<div class="sec">Scheme</div><div class="li">${c.scheme.type === 'murder' ? '☠ Murder' : '❁ Sway'} ${C(c.scheme.target).name}: ${Math.round(c.scheme.progress)}%</div>`;
   if (c.claimJob) h += `<div class="sec">Chancellor</div><div class="li">Fabricating claim on ${P()[c.claimJob.prov].name}: ${c.claimJob.left} months left</div>`;
@@ -224,9 +226,9 @@ function actionsFor(c) {
     }
     acts.push(btn('gift', 'Send Gift (50¤)', pc.gold >= 50, '+20 opinion for 10 years'));
     if (!pc.scheme) { acts.push(btn('sway', 'Sway', true, 'Scheme to win their favour (+25 opinion).')); acts.push(btn('murder', 'Murder…', true, `Success chance ≈ ${Math.round(schemeSuccess(pc, c) * 100)}% once the plot is ready. Risk of discovery.`)); }
-    if (independent(c) && pc.liege < 0) {
-      const cbs = availableCBs(pt, c);
-      acts.push(btn('war', 'Declare War', cbs.length > 0 && !atWar(pt.id) || cbs.length > 0, cbs.length ? cbs.map(x => x.name).join(', ') : (hasTruce(pt.id, c.id) ? 'You have a truce with this realm.' : 'No valid casus belli. Fabricate a claim on one of their counties or border them.')));
+    if (independent(c) && (pc.liege < 0 || (pc.titleClaims || []).includes(c.title))) {
+      const cbs = availableCBs(pc, c);
+      acts.push(btn('war', 'Declare War', cbs.length > 0, cbs.length ? cbs.map(x => x.name).join(', ') : (hasTruce(pt.id, c.id) ? 'You have a truce with this realm.' : 'No valid casus belli. Fabricate a claim on one of their counties or border them.')));
     }
     if (pc.liege >= 0 && c.id === topOf(pc).id) { const cb = availableCBs(pc, c).find(x => x.type === 'independence'); acts.push(btn('independence', 'Fight for Independence', !!cb && !atWar(pc.id))); }
     if (c.liege === pc.id && isRuler(c)) acts.push(btn('revoke', 'Revoke a County', c.holdings.length > 0, 'Tyranny: −40 opinion from this vassal, −10 from all others. They may revolt.'));
@@ -278,7 +280,9 @@ function warPanel(w) {
     h += `<div class="sec">Negotiate</div><div class="actions">
       <button data-act="enforce" data-id="${w.id}" ${mySc >= 75 ? '' : 'disabled'} data-tip="Requires 75% war score in your favour.">Enforce Demands</button>
       <button data-act="whitepeace" data-id="${w.id}" data-tip="The enemy accepts if they are not winning clearly.">Offer White Peace</button>
-      <button data-act="surrender" data-id="${w.id}">Surrender</button></div>`;
+      <button data-act="surrender" data-id="${w.id}">Surrender</button>
+      <button data-act="mercs" data-id="${w.id}" ${playerChar().gold >= 100 ? '' : 'disabled'} data-tip="Spend 200 gold (or what you have) on a mercenary company: ${mercRate(playerChar())} men per gold. Upkeep 3 gold per 1,000 men a month, until the war ends.">Hire Mercenaries</button></div>
+      ${playerChar().mercs ? `<p class="muted small">Your mercenaries: ⚔ ${fmt(playerChar().mercs)}</p>` : ''}`;
   }
   h += `<div class="sec">Chronicle</div><div class="chron">${w.events.slice(0, 14).map(e => `<div>${e}</div>`).join('') || '<span class="muted">The armies are gathering…</span>'}</div>`;
   return h;
@@ -286,7 +290,8 @@ function warPanel(w) {
 
 function ledgerPanel() {
   const pc = playerChar(); const t = topOf(pc); const R = G.realms.get(t.id);
-  let h = `<div class="pv-head"><div class="pv-name">${realmTitle(t)}</div><div class="ch-sub">House ${G.dyns[pc.dyn].name}</div></div>`;
+  let h = `<div class="pv-head"><div class="pv-name">${realmTitle(t)}</div><div class="ch-sub">${pc.dyn >= 0 ? 'House ' + G.dyns[pc.dyn].name : 'Elected office'}</div></div>`;
+  if (repOf(pc)) h += electionHTML(repOf(pc));
   h += `<div class="kv"><div><span>Counties in realm</span><b>${R ? R.provs.length : 0}</b></div><div><span>Your demesne</span><b>${pc.holdings.length} / ${demesneLimit(pc)}</b></div><div><span>Monthly income</span><b>${income(pc).toFixed(1)}¤</b></div><div><span>Levies</span><b>${fmt(t.levy)} / ${fmt(R ? R.levyMax : 0)}</b></div></div>`;
   if (pc.holdings.length > demesneLimit(pc)) h += `<p class="neg">You hold more counties than you can manage: the excess yields little tax and vassals resent it. Grant counties to courtiers.</p>`;
   const court = G.chars.filter(x => alive(x) && x.host === pc.id && x.id !== pc.id && !isRuler(x));
@@ -297,6 +302,21 @@ function ledgerPanel() {
   const nb = neighborsOfRealm(t.id).map(C).sort((a, b) => G.realms.get(b.id).provs.length - G.realms.get(a.id).provs.length);
   h += `<div class="sec">Neighbours</div><div class="list">${nb.map(n => `<div class="li">${charChip(n.id)}<span class="muted">⚔ ${fmt(n.levy)}</span></div>`).join('')}</div>`;
   h += `<div class="sec">Chronicle</div><div class="chron">${G.log.slice(0, 40).map(l => `<div><span class="lt">${yearOf(l.t)}</span> ${linkify(l.text, l.chars)}</div>`).join('')}</div>`;
+  return h;
+}
+
+function electionHTML(rep) {
+  const hd = C(rep.holder), conclave = rep.kind === 'conclave';
+  const office = hd.rank ? hd.rank[0] : 'leader';
+  const when = rep.term ? `Next election: <b>${dateStr(rep.next)}</b>, or sooner should the ${office} die.` : `The ${office} serves for life; ${conclave ? 'a conclave' : 'an election'} follows ${hd.name}'s death.`;
+  const res = voteShares(rep);
+  const pc = G.started ? playerChar() : null;
+  let h = `<div class="sec">${conclave ? 'Papal Conclave' : 'Elections'}</div><p class="muted small">${when} ${conclave ? 'The cardinals favour learning, piety and prestige.' : 'Each patrician house puts forward its eldest man; skill, prestige and age win votes.'}</p>`;
+  h += `<div class="elist">${res.map(({ c, share }) => {
+    const btns = pc ? ['fund', 'bribe', 'smear', 'rig'].filter(k => k !== 'rig' || rep.holder === G.player).filter(k => !(k === 'smear' && c.id === pc.id)).map(k => `<button class="mini-btn" data-tamper="${k}" data-rep="${rep.id}" data-cand="${c.id}" ${canTamper(rep, k) ? '' : 'disabled'} data-tip="<b>${TAMPER[k].label}</b> (${tamperCost(rep, k)}¤)<br>${esc(TAMPER[k].tip)}">${{ fund: '¤', bribe: '⚖', smear: '☠', rig: '⚑' }[k]}</button>`).join('') : '';
+    return `<div class="elrow">${charChip(c.id, c.id === rep.holder ? ' ★' : '')}<span class="elbar"><i style="width:${Math.round(share * 100)}%"></i></span><b>${Math.round(share * 100)}%</b>${rep.rigged === c.id && rep.rigger === G.player ? '<span class="rigged" data-tip="You have rigged the vote for this candidate.">⚑</span>' : ''}<span class="tbtns">${btns}</span></div>`;
+  }).join('')}</div>`;
+  if (rep.last) h += `<p class="muted small">Last ${conclave ? 'conclave' : 'election'} (${yearOf(rep.last.t)}): ${C(rep.last.winner).name} won with ${Math.round((rep.last.results.find(r => r.id === rep.last.winner)?.share || 0) * 100)}%.</p>`;
   return h;
 }
 
@@ -326,9 +346,9 @@ function findSpouse(forC) {
     `<button data-marry="${forC.id}" data-target="${x.id}" data-tip="${esc(a.why.map(([l, v]) => `${l}: ${sign(v)}`).join('<br>'))}"><span class="mini">${portrait(x, 30)}</span><span>${fullName(x)} (${age(x)})<br><small class="muted">${hostOf(x).id === x.id ? realmTitle(x) : 'at the court of ' + styledName(hostOf(x)) + ', ' + realmTitle(topOf(hostOf(x)))}</small></span><b class="${a.v > 0 ? 'pos' : 'neg'}">${a.v > 0 ? 'Accepts' : 'Refuses'} (${sign(a.v)})</b></button>`).join('') || '<p class="muted">No suitable matches.</p>'}</div><div class="actions"><button data-close>Cancel</button></div>`);
 }
 function pickWar(target) {
-  const pc = playerChar(), pt = topOf(pc);
+  const pc = playerChar(), pt = pc;
   const cbs = availableCBs(pt, target);
-  const mine = pt.levy + allyStrength(pt), theirs = target.levy + allyStrength(target);
+  const mine = pt.levy + (pt.liege < 0 ? allyStrength(pt) : 0), theirs = target.levy + allyStrength(target);
   modal(`<h2>Declare War on ${fullName(target)}</h2><p>Your forces (with allies): <b>⚔ ${fmt(mine)}</b> — theirs: <b>⚔ ${fmt(theirs)}</b>. Their allies: ${alliesOf(target).map(a => a.name).join(', ') || 'none'}.</p>
     <div class="mlist">${cbs.map((cb, i) => `<button data-cb="${i}" data-target="${target.id}" ${canAffordCB(pt, cb) ? '' : 'disabled'}><span><b>${cb.name}</b><br><small>Targets: ${cb.targets.map(p => P()[p].name).join(', ')}</small></span><b>${cb.cost.prestige ? `♛ ${cb.cost.prestige}` : cb.cost.piety ? `✝ ${cb.cost.piety}` : 'Free'}</b></button>`).join('')}</div>
     <div class="actions"><button data-close>Cancel</button></div>`);
@@ -361,6 +381,7 @@ function doAction(act, id) {
     case 'enforce': { const w = G.wars.find(x => x.id === id); endWar(w, sideOf(w, playerTop().id)); break; }
     case 'whitepeace': { const w = G.wars.find(x => x.id === id); const mySide = sideOf(w, playerTop().id); const their = mySide === 'att' ? -w.score : w.score;
       if (their < 20 || (their < 40 && chance(0.4))) endWar(w, 'white'); else showToast('The enemy refuses your offer of peace.', 'bad'); break; }
+    case 'mercs': { const n = hireMercs(pc, Math.min(200, pc.gold)); showToast(`${fmt(n)} sellswords join your banner.`, 'good'); break; }
     case 'surrender': { const w = G.wars.find(x => x.id === id); endWar(w, sideOf(w, playerTop().id) === 'att' ? 'def' : 'att'); break; }
   }
   if (G.dirty) refreshRealms();
@@ -369,12 +390,14 @@ function doAction(act, id) {
 
 // ---------------------------------------------------------------- start / choose
 function showStartList() {
-  const list = [...G.realms.entries()].sort((a, b) => b[1].provs.length - a[1].provs.length);
-  const big = list.slice(0, 6), mid = shuffle(list.filter(([, R]) => R.provs.length >= 4 && R.provs.length < 12)).slice(0, 4), small = shuffle(list.filter(([, R]) => R.provs.length <= 2)).slice(0, 3);
-  const row = ([id, R]) => { const c = C(id); return `<div class="srow" data-char="${id}" data-fly="${id}"><span class="sw" style="background:${c.color}"></span>${coa(c.dyn, 22)}<div><b>${realmTitle(c)}</b><br><small>${styledName(c)} ${G.dyns[c.dyn].name}, age ${age(c)} · ${R.provs.length} counties</small></div></div>`; };
-  $('#start').innerHTML = `<h2>Choose your House</h2><p>Click any land on the globe and pick its ruler — or begin with one of these:</p>
-    <div class="sh">Great realms</div>${big.map(row).join('')}<div class="sh">Duchies</div>${mid.map(row).join('')}<div class="sh">Humble counts <small>(hard)</small></div>${small.map(row).join('')}
-    <div class="sh">How to play</div><p class="howto">Guide your dynasty through generations. Marry your children into powerful houses for alliances, fabricate claims and wage war, keep vassals content, and make sure an heir of your blood always holds land. When your ruler dies you continue as the heir. Lose every heir and the game is over.</p>`;
+  const row = c => { const R = G.realms.get(c.id); return `<div class="srow" data-char="${c.id}" data-fly="${c.id}"><span class="sw" style="background:${c.color}"></span>${coa(c.dyn, 22)}<div><b>${realmTitle(c)}</b><br><small>${styledName(c)}${c.dyn >= 0 ? ' ' + G.dyns[c.dyn].name : ''}, age ${age(c)} · ${R ? R.provs.length : c.holdings.length} counties</small></div></div>`; };
+  const feat = FEATURED.map(k => G.byKey[k] != null ? C(G.byKey[k]) : null).filter(c => c && isRuler(c));
+  const reps = G.reps.map(r => C(r.holder)).filter(c => c && isRuler(c));
+  const flavour = { ENG: 'Harold has just been crowned — but William of Normandy and Harald Hardrada both claim his throne.', NRM: 'A vassal of France with a claim on England. Cross the Channel.', NOR: 'The last great Viking king, with a claim on England.', CAS: 'Ferdinand the Great has split his realm between three sons. Reunite it.', BYZ: 'An ageing emperor, and the Seljuks at the gates of Anatolia.', SEL: 'Alp Arslan, master of Persia, eyes Byzantium.', APU: 'Robert Guiscard and his Normans are carving out the south of Italy.', HUN: 'A boy king, and an ambitious cousin who claims the crown.' };
+  $('#start').innerHTML = `<h2>January 1066</h2><p>Harold Godwinson has just been crowned King of England. Choose any ruler on the globe — or begin with one of these:</p>
+    <div class="sh">Notable realms</div>${feat.map(c => row(c) + (flavour[Object.keys(G.byKey).find(k => G.byKey[k] === c.id)] ? `<div class="sflav">${flavour[Object.keys(G.byKey).find(k => G.byKey[k] === c.id)]}</div>` : '')).join('')}
+    <div class="sh">Republics &amp; the Papacy <small>(elected)</small></div>${reps.map(row).join('')}
+    <div class="sh">How to play</div><p class="howto">Kingdoms pass from parent to child; when your ruler dies you continue as the heir. Republics and the Papacy elect their leaders instead — fund campaigns, bribe electors, smear rivals or rig the vote, at home or abroad. Marry your kin into other houses for alliances, press claims, keep your vassals loyal.</p>`;
   $('#start').classList.remove('hidden');
 }
 function startAs(c) {
@@ -427,14 +450,15 @@ function dblAt(x, y) { const ll = screenToLatLon(x, y); if (ll) flyTo(ll.lat, ll
 
 function initUI() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-char],[data-prov],[data-war],[data-act],[data-speed],[data-evopt],[data-close],[data-marry],[data-cb],[data-grant],[data-mode],[data-fly],#btn-ledger,#btn-globe,#btn-help,.go,.closex');
+    const t = e.target.closest('[data-tamper],[data-char],[data-prov],[data-war],[data-act],[data-speed],[data-evopt],[data-close],[data-marry],[data-cb],[data-grant],[data-mode],[data-fly],#btn-ledger,#btn-globe,#btn-help,.go,.closex');
     if (!t) return;
     if (t.dataset.speed != null) { setSpeed(+t.dataset.speed); return; }
     if (t.dataset.mode) { VIEW.mode = t.dataset.mode; document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === VIEW.mode)); rebuildOverlay(); return; }
     if (t.dataset.evopt != null) { const ev = UI.currentEvent; const res = ev.options[+t.dataset.evopt].run(); closeModal(); if (res) showToast(res, 'info'); if (G.dirty) refreshRealms(); refreshUI(); return; }
     if (t.dataset.close != null) { closeModal(); return; }
     if (t.dataset.marry) { const a = C(+t.dataset.marry), b = C(+t.dataset.target); const acc = marriageAcceptance(playerChar(), a, b); closeModal(); if (acc.v > 0) { marry(a, b); addLog(`${fullName(a)} and ${fullName(b)} are wed. The houses are now allied.`, [a.id, b.id], 'good', true); } else showToast(`${styledName(hostOf(b))} refuses the match.`, 'bad'); refreshUI(); return; }
-    if (t.dataset.cb != null) { const tg = C(+t.dataset.target); const cb = availableCBs(playerTop(), tg)[+t.dataset.cb]; closeModal(); if (cb) declareWar(playerTop(), tg, cb); if (G.dirty) refreshRealms(); refreshUI(); return; }
+    if (t.dataset.tamper) { const rp = G.reps[+t.dataset.rep]; const msg = doTamper(rp, C(+t.dataset.cand), t.dataset.tamper); showToast(msg, 'info'); refreshUI(); return; }
+    if (t.dataset.cb != null) { const tg = C(+t.dataset.target); const cb = availableCBs(playerChar(), tg)[+t.dataset.cb]; closeModal(); if (cb) declareWar(playerChar(), tg, cb); if (G.dirty) refreshRealms(); refreshUI(); return; }
     if (t.dataset.grant) { const tg = C(+t.dataset.target); grantCounty(playerChar(), +t.dataset.grant, tg); closeModal(); addLog(`${fullName(tg)} is granted ${P()[+t.dataset.grant].name} and swears fealty to you.`, [tg.id], 'good'); refreshRealms(); refreshUI(); return; }
     if (t.dataset.act) { doAction(t.dataset.act, +t.dataset.id); return; }
     if (t.dataset.war) { openPanel('war', +t.dataset.war); return; }

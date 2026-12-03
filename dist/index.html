@@ -156,6 +156,22 @@ button.big { width: 100%; font-size: 16px; padding: 10px; background: linear-gra
 #loading.gone { opacity: 0; pointer-events: none; }
 .lt1 { font-size: 54px; color: #e8c47a; letter-spacing: 4px; text-shadow: 0 2px 0 #000; } .lt2 { font-style: italic; color: var(--muted); margin: 6px 0 30px; font-size: 18px; }
 #loadmsg { color: #d8c8a0; font-size: 15px; }
+
+/* ---------- elections ---------- */
+.small { font-size: 12px; line-height: 1.4; }
+.elist { display: flex; flex-direction: column; gap: 4px; }
+.elrow { display: grid; grid-template-columns: minmax(0, 1fr) 60px 34px auto; align-items: center; gap: 6px; font-size: 12.5px; }
+.elrow .chip { overflow: hidden; white-space: nowrap; }
+.elbar { height: 7px; background: #120c08; border: 1px solid #4a3a22; position: relative; }
+.elbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--gold2); }
+.tbtns { display: flex; gap: 2px; }
+.mini-btn { padding: 2px 6px; font-size: 12px; min-width: 24px; }
+.rigged { color: #e07a62; }
+.elres { margin: 10px auto 0; max-width: 380px; text-align: left; }
+.elr { display: grid; grid-template-columns: 1fr 120px 40px; gap: 8px; align-items: center; font-size: 14px; color: #3a2a18; padding: 2px 0; }
+.elr.win { font-weight: bold; }
+.elr .elbar { background: #d8c49a; border-color: #8a6a3a; } .elr .elbar i { background: #8a3a1a; }
+.sflav { font-size: 11.5px; color: var(--muted); font-style: italic; margin: -2px 0 4px 34px; line-height: 1.35; }
 </style>
 </head>
 <body>
@@ -245,37 +261,38 @@ function fbm(x, y, oct = 4) { let s = 0, amp = 0.5, f = 1; for (let i = 0; i < o
 
 // ---------------------------------------------------------------- cultures
 const CULTURES = {
-  norse:    { name: 'Norse',      faith: 'oldgods', color: '#6f8fa8' },
+  norse:    { name: 'Norse',      faith: 'dawn', color: '#6f8fa8' },
   finnic:   { name: 'Finnic',     faith: 'oldgods', color: '#8aa39a' },
   baltic:   { name: 'Baltic',     faith: 'oldgods', color: '#9b9a6a' },
-  anglo:    { name: 'Anglic',     faith: 'dawn',    color: '#b05a4a' },
+  anglo:    { name: 'English',     faith: 'dawn',    color: '#b05a4a' },
   gaelic:   { name: 'Gaelic',     faith: 'dawn',    color: '#5f8a58' },
-  frankish: { name: 'Frankish',   faith: 'dawn',    color: '#4f6fa8' },
-  german:   { name: 'Germanic',   faith: 'dawn',    color: '#8a8a8a' },
-  wslavic:  { name: 'Lechitic',   faith: 'dawn',    color: '#c48a8a' },
-  eslavic:  { name: 'Ruthenian',  faith: 'eastern', color: '#6aa06f' },
-  sslavic:  { name: 'Illyric',    faith: 'eastern', color: '#a0789a' },
+  frankish: { name: 'French',   faith: 'dawn',    color: '#4f6fa8' },
+  german:   { name: 'German',   faith: 'dawn',    color: '#8a8a8a' },
+  wslavic:  { name: 'West Slavic',   faith: 'dawn',    color: '#c48a8a' },
+  eslavic:  { name: 'Russian',  faith: 'eastern', color: '#6aa06f' },
+  sslavic:  { name: 'South Slavic',    faith: 'eastern', color: '#a0789a' },
   magyar:   { name: 'Magyar',     faith: 'dawn',    color: '#a8a050' },
-  italian:  { name: 'Latin',      faith: 'dawn',    color: '#5aa0a0' },
-  iberian:  { name: 'Iberic',     faith: 'dawn',    color: '#c9a54a' },
-  greek:    { name: 'Hellenic',   faith: 'eastern', color: '#7a5aa8' },
-  caucasian:{ name: 'Kartlian',   faith: 'eastern', color: '#b58a5a' },
-  turkic:   { name: 'Steppe',     faith: 'oldgods', color: '#a8806a' },
-  arabic:   { name: 'Bedouin',    faith: 'star',    color: '#6a9a5a' },
-  berber:   { name: 'Amazigh',    faith: 'star',    color: '#c07a40' },
-  persian:  { name: 'Parsi',      faith: 'star',    color: '#4a8a8a' },
+  italian:  { name: 'Italian',      faith: 'dawn',    color: '#5aa0a0' },
+  iberian:  { name: 'Iberian',     faith: 'dawn',    color: '#c9a54a' },
+  greek:    { name: 'Greek',   faith: 'eastern', color: '#7a5aa8' },
+  caucasian:{ name: 'Caucasian',   faith: 'eastern', color: '#b58a5a' },
+  turkic:   { name: 'Turkic',     faith: 'oldgods', color: '#a8806a' },
+  arabic:   { name: 'Arab',    faith: 'star',    color: '#6a9a5a' },
+  berber:   { name: 'Berber',    faith: 'star',    color: '#c07a40' },
+  persian:  { name: 'Persian',      faith: 'star',    color: '#4a8a8a' },
   nubian:   { name: 'Nubian',     faith: 'eastern', color: '#8a6a4a' },
   habesha:  { name: 'Habesha',    faith: 'eastern', color: '#9a7040' },
   sahel:    { name: 'Sahelian',   faith: 'star',    color: '#b0904a' },
-  indic:    { name: 'Hindic',     faith: 'wheel',   color: '#c07070' },
+  indic:    { name: 'Indian',     faith: 'wheel',   color: '#c07070' },
 };
 
 const FAITHS = {
-  dawn:    { name: 'Church of the Dawn',  family: 'dawn', color: '#d8c36a', head: 'Dawn' },
-  eastern: { name: 'Eastern Dawn',        family: 'dawn', color: '#9a7ac0', head: 'Dawn' },
-  star:    { name: 'Way of the Star',     family: 'star', color: '#6aa07a', head: 'Star' },
-  oldgods: { name: 'The Old Gods',        family: 'old',  color: '#a06a5a', head: 'Old' },
-  wheel:   { name: 'Wheel of Ages',       family: 'wheel',color: '#d08a4a', head: 'Wheel' },
+  dawn:    { name: 'Catholic',            family: 'christian', color: '#d8c36a' },
+  eastern: { name: 'Orthodox',            family: 'christian', color: '#9a7ac0' },
+  star:    { name: 'Sunni',               family: 'islam',     color: '#6aa07a' },
+  shia:    { name: 'Shia',                family: 'islam',     color: '#3a8a6a' },
+  oldgods: { name: 'Pagan',               family: 'pagan',     color: '#a06a5a' },
+  wheel:   { name: 'Hindu',               family: 'dharmic',   color: '#d08a4a' },
 };
 
 function cultureAt(lat, lon) {
@@ -420,7 +437,7 @@ const TERRAIN = {
   taiga:     { name: 'Taiga',      dev: 0.5,  def: 1.25,glyph: 'pine' },
   hills:     { name: 'Hills',      dev: 0.85, def: 1.35,glyph: 'hill' },
   mountains: { name: 'Mountains',  dev: 0.55, def: 1.8, glyph: 'mount' },
-  steppe:    { name: 'Steppe',     dev: 0.6,  def: 0.9, glyph: 'tuft' },
+  steppe:    { name: 'Turkic',     dev: 0.6,  def: 0.9, glyph: 'tuft' },
   desert:    { name: 'Desert',     dev: 0.3,  def: 1.1, glyph: 'dune' },
   tundra:    { name: 'Tundra',     dev: 0.25, def: 1.1, glyph: 'tuft' },
   jungle:    { name: 'Jungle',     dev: 0.7,  def: 1.4, glyph: 'palm' },
@@ -553,6 +570,258 @@ const TIERS = [
   { key: 'kingdom', name: 'Kingdom', ruler: ['King', 'Queen'],       min: 12, prestige: 2.0, cost: { gold: 400, prestige: 600 } },
   { key: 'empire',  name: 'Empire',  ruler: ['Emperor', 'Empress'],  min: 32, prestige: 3.5, cost: { gold: 900, prestige: 1500 } },
 ];
+
+// ============================================================================
+//  Historical scenario: January 1066
+//  Realms, their rulers and families, vassal ties, claims, republics, and
+//  real place names for the counties.
+//
+//  Realm keys:  id, name (full style), short (map label), tier 0-3, rank [m,f],
+//               cul, faith, col, cap [lat,lon], pts (extra territory seeds),
+//               liege, family (ruler is a sibling of that realm's ruler),
+//               r: [name|null, birthYear, dynasty|null, female?]  (null name => unrecorded, generated)
+//               tr: traits, st: skill overrides, sp: [name, born, dynasty], kids: [[name, born, female?]],
+//               sibs: [[name, born, female?]], claims: [titles], gov: 'republic'|'theocracy', rep: {...}
+// ============================================================================
+'use strict';
+
+const HIST_START = { year: 1066, month: 0 };
+
+const K = (m, f) => [m, f];
+const KING = K('King', 'Queen'), DUKE = K('Duke', 'Duchess'), COUNT = K('Count', 'Countess'), EARL = K('Earl', 'Countess'),
+  PRINCE = K('Prince', 'Princess'), EMIR = K('Emir', 'Emira'), SULTAN = K('Sultan', 'Sultana'), CALIPH = K('Caliph', 'Caliph'),
+  KHAN = K('Khan', 'Khatun'), CHIEF = K('Chieftain', 'Chieftess'), MAHARAJA = K('Maharaja', 'Maharani'), EMPEROR = K('Emperor', 'Empress'),
+  GRAND_PRINCE = K('Grand Prince', 'Grand Princess'), JUDGE = K('Judge', 'Judge'), MARGRAVE = K('Margrave', 'Margravine'), DOGE = K('Doge', 'Dogaressa'),
+  CONSUL = K('Consul', 'Consul'), LAWSPEAKER = K('Lawspeaker', 'Lawspeaker'), POPE = K('Pope', 'Pope'), JARL = K('Jarl', 'Jarl');
+
+const HIST_REALMS = [
+  // ------------------------------------------------------------ British Isles
+  { id: 'ENG', name: 'Kingdom of England', short: 'England', tier: 2, rank: KING, cul: 'anglo', faith: 'dawn', col: '#c0463a', cap: [51.5, -0.12], pts: [[51.06, -1.31], [50.72, -3.53], [51.45, -2.59], [50.9, 0.2], [51.75, -1.26]],
+    r: ['Harold', 1022, 'Godwin'], tr: ['brave', 'ambitious', 'calm'], st: { mar: 11, dip: 9 }, sp: ['Ealdgyth', 1042, 'Leofwine'],
+    kids: [['Godwine', 1049], ['Edmund', 1050], ['Magnus', 1051], ['Gytha', 1053, 1], ['Gunhild', 1055, 1]], sibs: [['Tostig', 1026], ['Wulfnoth', 1040]] },
+  { id: 'MER', liege: 'ENG', name: 'Earldom of Mercia', short: 'Mercia', tier: 1, rank: EARL, cul: 'anglo', faith: 'dawn', cap: [52.63, -1.69], pts: [[53.0, -2.4], [52.9, -0.9], [52.2, -2.2]],
+    r: ['Edwin', 1045, 'Leofwine'], tr: ['ambitious', 'craven'] },
+  { id: 'NHB', liege: 'ENG', family: 'MER', name: 'Earldom of Northumbria', short: 'Northumbria', tier: 1, rank: EARL, cul: 'anglo', faith: 'dawn', cap: [53.96, -1.08], pts: [[54.78, -1.57], [54.6, -2.9], [55.4, -1.9]],
+    r: ['Morcar', 1047, 'Leofwine'], tr: ['ambitious'] },
+  { id: 'EAN', liege: 'ENG', family: 'ENG', name: 'Earldom of East Anglia', short: 'East Anglia', tier: 0, rank: EARL, cul: 'anglo', faith: 'dawn', cap: [52.63, 1.3], pts: [[52.2, 0.12]],
+    r: ['Gyrth', 1032, 'Godwin'], tr: ['brave', 'honest'] },
+  { id: 'KNT', liege: 'ENG', family: 'ENG', name: 'Earldom of Kent', short: 'Kent', tier: 0, rank: EARL, cul: 'anglo', faith: 'dawn', cap: [51.28, 1.08], pts: [],
+    r: ['Leofwine', 1035, 'Godwin'], tr: ['brave'] },
+  { id: 'SCO', name: 'Kingdom of Alba', short: 'Scotland', tier: 2, rank: KING, cul: 'gaelic', faith: 'dawn', col: '#5a7fae', cap: [56.42, -3.45], pts: [[57.15, -2.1], [57.48, -4.22], [55.94, -4.57], [54.9, -4.4], [56.1, -5.5], [55.95, -3.19], [57.6, -5.0]],
+    r: ['Máel Coluim', 1031, 'Dunkeld'], tr: ['ambitious', 'brave', 'wrathful'], sp: ['Ingibjörg', 1040, 'Orkney'], kids: [['Donnchad', 1060], ['Domnall', 1062]] },
+  { id: 'ORK', liege: 'NOR', name: 'Jarldom of Orkney', short: 'Orkney', tier: 0, rank: JARL, cul: 'norse', faith: 'dawn', cap: [58.98, -2.96], pts: [[58.44, -3.09]],
+    r: ['Paul', 1040, 'Orkney'], sibs: [['Erlend', 1042]] },
+  { id: 'LEI', name: 'Kingdom of Leinster', short: 'Leinster', tier: 1, rank: KING, cul: 'gaelic', faith: 'dawn', col: '#6f9a5a', cap: [52.59, -6.5], pts: [[53.35, -6.26], [52.26, -7.11]],
+    r: ['Diarmait', 1010, 'Uí Cheinnselaig'], tr: ['ambitious', 'brave'] },
+  { id: 'MUN', name: 'Kingdom of Munster', short: 'Munster', tier: 1, rank: KING, cul: 'gaelic', faith: 'dawn', col: '#b08a4a', cap: [52.66, -8.63], pts: [[51.9, -8.47], [52.52, -7.89]],
+    r: ['Toirdelbach', 1009, 'Ua Briain'], tr: ['ambitious', 'deceitful'] },
+  { id: 'CON', name: 'Kingdom of Connacht', short: 'Connacht', tier: 1, rank: KING, cul: 'gaelic', faith: 'dawn', col: '#8a6a9a', cap: [53.51, -8.85], pts: [[54.27, -8.47]],
+    r: ['Áed', 1020, 'Ua Conchobair'], tr: ['wrathful'] },
+  { id: 'AIL', name: 'Kingdom of Ailech', short: 'Ailech', tier: 1, rank: KING, cul: 'gaelic', faith: 'dawn', col: '#4f8a7a', cap: [55.02, -7.4], pts: [[54.35, -6.65], [54.33, -5.71]],
+    r: ['Ardgar', 1030, 'Mac Lochlainn'] },
+  { id: 'GWY', name: 'Kingdom of Gwynedd', short: 'Gwynedd', tier: 1, rank: KING, cul: 'gaelic', faith: 'dawn', col: '#a8523a', cap: [53.19, -4.46], pts: [[52.68, -3.31]],
+    r: ['Bleddyn', 1025, 'Mathrafal'], tr: ['just'] },
+  { id: 'DEH', name: 'Kingdom of Deheubarth', short: 'Deheubarth', tier: 0, rank: KING, cul: 'gaelic', faith: 'dawn', col: '#c4925a', cap: [51.88, -3.99], pts: [[51.48, -3.18]],
+    r: ['Maredudd', 1030, 'Dinefwr'] },
+  // ------------------------------------------------------------ Scandinavia & the Baltic
+  { id: 'NOR', name: 'Kingdom of Norway', short: 'Norway', tier: 2, rank: KING, cul: 'norse', faith: 'dawn', col: '#4f6f9a', cap: [63.43, 10.4], pts: [[60.39, 5.32], [59.91, 10.75], [61.0, 8.5], [67.3, 14.4], [69.5, 19.0], [62.5, 6.5], [58.97, 5.73]],
+    r: ['Harald', 1015, 'Hardrada'], tr: ['brave', 'ambitious', 'wrathful'], st: { mar: 14, int: 8 }, sp: ['Tora', 1025, 'Giske'],
+    kids: [['Ingegerd', 1046, 1], ['Magnus', 1048], ['Olaf', 1050], ['Maria', 1050, 1]], claims: ['England'] },
+  { id: 'DEN', name: 'Kingdom of Denmark', short: 'Denmark', tier: 2, rank: KING, cul: 'norse', faith: 'dawn', col: '#b0404a', cap: [55.64, 12.08], pts: [[56.2, 9.5], [57.05, 9.92], [55.4, 10.39], [55.7, 13.19], [56.67, 12.86], [55.33, 8.76], [54.52, 9.56]],
+    r: ['Sweyn', 1019, 'Estridsen'], tr: ['gregarious', 'diligent'], st: { dip: 10, lrn: 8 }, sp: null,
+    kids: [['Harald', 1040], ['Canute', 1042], ['Oluf', 1050], ['Eric', 1056], ['Niels', 1065]] },
+  { id: 'SWE', name: 'Kingdom of Sweden', short: 'Sweden', tier: 2, rank: KING, cul: 'norse', faith: 'dawn', col: '#d1b04a', cap: [59.86, 17.64], pts: [[58.39, 13.44], [58.41, 15.62], [56.88, 14.81], [59.38, 13.5], [60.6, 15.6], [61.7, 17.0], [63.18, 14.64], [57.64, 18.29]],
+    r: ['Stenkil', 1028, 'Stenkil'], tr: ['content', 'just'], sp: null, kids: [['Halsten', 1050], ['Inge', 1052]] },
+  { id: 'ICE', name: 'Icelandic Commonwealth', short: 'Iceland', tier: 1, rank: LAWSPEAKER, cul: 'norse', faith: 'dawn', col: '#7a9ab0', cap: [64.15, -21.9], pts: [[65.7, -18.1], [64.0, -16.0]], gov: 'republic',
+    r: ['Kolbeinn', 1030, 'Svínfellingar'], tr: ['just', 'calm'], rep: { kind: 'patrician', term: 36, fams: [['Haukdælir', 'Gizurr', 1030], ['Oddaverjar', 'Sigfúss', 1030], ['Ásbirningar', 'Kolbeinn', 1035], ['Skagfirðingar', 'Þorgeirr', 1028]] } },
+  { id: 'FIN', name: 'Finnish Tribes', short: 'Suomi', tier: 1, rank: CHIEF, cul: 'finnic', faith: 'oldgods', col: '#8aa070', cap: [61.0, 24.46], pts: [[60.45, 22.27], [62.0, 27.5], [63.1, 21.6], [65.0, 25.5], [61.7, 30.0]], r: [null, 1030, null] },
+  { id: 'EST', name: 'Estonian Tribes', short: 'Estonia', tier: 1, rank: CHIEF, cul: 'finnic', faith: 'oldgods', col: '#6a8aa0', cap: [58.9, 25.5], pts: [[59.44, 24.75], [58.38, 26.72], [58.4, 22.5]], r: [null, 1032, null] },
+  { id: 'LIV', name: 'Curonians and Livs', short: 'Curonia', tier: 0, rank: CHIEF, cul: 'baltic', faith: 'oldgods', col: '#9a8a5a', cap: [56.95, 21.5], pts: [[56.95, 24.1], [56.5, 23.7]], r: [null, 1035, null] },
+  { id: 'LTU', name: 'Lithuanian Tribes', short: 'Lithuania', tier: 1, rank: CHIEF, cul: 'baltic', faith: 'oldgods', col: '#7a9a6a', cap: [54.89, 24.85], pts: [[55.9, 22.3], [55.5, 25.0], [54.1, 23.2]], r: [null, 1030, null] },
+  { id: 'PRU', name: 'Prussian Tribes', short: 'Prussia', tier: 1, rank: CHIEF, cul: 'baltic', faith: 'oldgods', col: '#a07a5a', cap: [54.8, 20.3], pts: [[54.18, 19.4], [53.8, 21.5]], r: [null, 1028, null] },
+  { id: 'POM', name: 'Duchy of Pomerania', short: 'Pomerania', tier: 1, rank: DUKE, cul: 'wslavic', faith: 'oldgods', col: '#8a7a6a', cap: [53.84, 14.62], pts: [[54.18, 15.58], [54.35, 18.0], [53.43, 14.55]], r: [null, 1035, null] },
+  { id: 'OBO', name: 'Obotrite Confederacy', short: 'Obotrites', tier: 1, rank: PRINCE, cul: 'wslavic', faith: 'oldgods', col: '#6a6a8a', cap: [53.84, 11.46], pts: [[54.29, 10.88], [53.3, 13.0], [52.41, 12.53]], r: ['Kruto', 1030, 'Kruto'], tr: ['ambitious', 'cruel', 'zealous'] },
+  // ------------------------------------------------------------ France
+  { id: 'FRA', name: 'Kingdom of France', short: 'France', tier: 2, rank: KING, cul: 'frankish', faith: 'dawn', col: '#3f62a8', cap: [48.86, 2.35], pts: [[47.9, 1.9], [49.4, 2.8], [48.45, 1.49], [47.08, 2.4]],
+    r: ['Philippe', 1052, 'Capet'], tr: ['greedy', 'lazy'], sp: null, sibs: [['Hugues', 1057]] },
+  { id: 'NRM', liege: 'FRA', name: 'Duchy of Normandy', short: 'Normandy', tier: 1, rank: DUKE, cul: 'frankish', faith: 'dawn', cap: [49.44, 1.1], pts: [[49.18, -0.37], [49.05, -1.44], [48.0, 0.2]],
+    r: ['Guillaume', 1028, 'Normandy'], tr: ['ambitious', 'brave', 'diligent', 'cruel'], st: { mar: 14, stw: 10, dip: 9 }, sp: ['Mathilde', 1031, 'Flanders'],
+    kids: [['Robert', 1051], ['Adeliza', 1055, 1], ['Richard', 1054], ['Guillaume', 1056], ['Cécile', 1056, 1], ['Constance', 1061, 1]], claims: ['England'] },
+  { id: 'FLA', liege: 'FRA', name: 'County of Flanders', short: 'Flanders', tier: 1, rank: COUNT, cul: 'frankish', faith: 'dawn', cap: [51.21, 3.22], pts: [[50.29, 2.78], [51.05, 3.72], [50.73, 1.61]],
+    r: ['Baudouin', 1012, 'Flanders'], tr: ['diligent', 'just'], st: { dip: 11 }, sp: ['Adèle', 1009, 'Capet'], kids: [['Baudouin', 1030], ['Robert', 1035]] },
+  { id: 'BRG', liege: 'FRA', name: 'Duchy of Burgundy', short: 'Burgundy', tier: 1, rank: DUKE, cul: 'frankish', faith: 'dawn', cap: [47.32, 5.04], pts: [[47.8, 3.57], [46.99, 3.16]], r: ['Robert', 1011, 'Capet'], tr: ['wrathful', 'cruel'] },
+  { id: 'BLO', liege: 'FRA', name: 'County of Blois-Champagne', short: 'Champagne', tier: 1, rank: COUNT, cul: 'frankish', faith: 'dawn', cap: [48.3, 4.08], pts: [[47.59, 1.33], [49.26, 4.03], [48.96, 2.88]], r: ['Thibaut', 1019, 'Blois'] },
+  { id: 'ANJ', liege: 'FRA', name: 'County of Anjou', short: 'Anjou', tier: 0, rank: COUNT, cul: 'frankish', faith: 'dawn', cap: [47.47, -0.55], pts: [[47.39, 0.69]], r: ['Geoffroy', 1040, 'Ingelger'], tr: ['lazy', 'honest'] },
+  { id: 'BRI', liege: 'FRA', name: 'Duchy of Brittany', short: 'Brittany', tier: 1, rank: DUKE, cul: 'frankish', faith: 'dawn', cap: [48.11, -1.68], pts: [[48.0, -4.1], [47.66, -2.76], [47.22, -1.55], [48.5, -2.8]], r: ['Conan', 1033, 'Rennes'], tr: ['ambitious'] },
+  { id: 'AQU', liege: 'FRA', name: 'Duchy of Aquitaine', short: 'Aquitaine', tier: 1, rank: DUKE, cul: 'frankish', faith: 'dawn', cap: [46.58, 0.34], pts: [[45.75, -0.63], [44.84, -0.58], [43.65, 0.59], [45.83, 1.26], [45.78, 3.08], [43.49, -1.47], [45.18, 0.72]],
+    r: ['Guillaume', 1025, 'Poitiers'], tr: ['brave', 'gregarious'] },
+  { id: 'TOU', liege: 'FRA', name: 'County of Toulouse', short: 'Toulouse', tier: 1, rank: COUNT, cul: 'frankish', faith: 'dawn', cap: [43.6, 1.44], pts: [[44.35, 2.57], [43.21, 2.35], [43.18, 3.0], [43.61, 3.88], [44.45, 1.44]], r: ['Guillaume', 1040, 'Rouergue'] },
+  // ------------------------------------------------------------ Holy Roman Empire
+  { id: 'HRE', name: 'Holy Roman Empire', short: 'Holy Roman Empire', tier: 3, rank: EMPEROR, cul: 'german', faith: 'dawn', col: '#d4b24a', cap: [51.9, 10.43], pts: [[50.11, 8.68], [49.32, 8.43], [49.79, 9.95], [50.0, 11.5], [45.46, 9.19], [45.19, 9.16], [45.44, 10.99], [46.07, 11.12], [46.2, 6.14], [45.76, 4.84], [47.24, 6.02], [50.78, 6.08], [50.94, 6.96], [50.0, 8.27], [45.54, 10.21]],
+    r: ['Heinrich', 1050, 'Salian'], tr: ['ambitious', 'arbitrary', 'wrathful'], sp: null, sibs: [['Judith', 1054, 1]] },
+  { id: 'SAX', liege: 'HRE', name: 'Duchy of Saxony', short: 'Saxony', tier: 1, rank: DUKE, cul: 'german', faith: 'dawn', cap: [53.25, 10.41], pts: [[52.27, 10.52], [53.08, 8.8], [51.96, 7.63], [52.13, 11.63], [51.16, 13.47], [53.55, 9.99]],
+    r: ['Ordulf', 1022, 'Billung'], kids: [['Magnus', 1045]], sp: null, tr: ['content'] },
+  { id: 'BAV', liege: 'HRE', name: 'Duchy of Bavaria', short: 'Bavaria', tier: 1, rank: DUKE, cul: 'german', faith: 'dawn', cap: [49.01, 12.1], pts: [[48.4, 11.75], [47.8, 13.04], [48.57, 13.43]], r: ['Otto', 1020, 'Nordheim'], tr: ['ambitious', 'brave', 'deceitful'] },
+  { id: 'SWA', liege: 'HRE', name: 'Duchy of Swabia', short: 'Swabia', tier: 1, rank: DUKE, cul: 'german', faith: 'dawn', cap: [48.4, 9.99], pts: [[47.66, 9.17], [47.37, 8.54], [48.37, 10.9], [48.57, 7.75], [47.56, 7.59]], r: ['Rudolf', 1025, 'Rheinfelden'], tr: ['ambitious', 'zealous'] },
+  { id: 'CAR', liege: 'HRE', name: 'Duchy of Carinthia', short: 'Carinthia', tier: 1, rank: DUKE, cul: 'german', faith: 'dawn', cap: [46.62, 14.31], pts: [[46.06, 14.51], [47.07, 15.44], [45.77, 13.37]], r: ['Berthold', 1000, 'Zähringen'] },
+  { id: 'AUS', liege: 'HRE', name: 'March of Austria', short: 'Austria', tier: 0, rank: MARGRAVE, cul: 'german', faith: 'dawn', cap: [48.23, 15.33], pts: [[48.21, 16.37]], r: ['Ernst', 1027, 'Babenberg'], tr: ['brave'] },
+  { id: 'LLO', liege: 'HRE', name: 'Duchy of Lower Lotharingia', short: 'Lower Lorraine', tier: 1, rank: DUKE, cul: 'german', faith: 'dawn', cap: [49.16, 5.38], pts: [[50.85, 4.35], [50.63, 5.57], [50.47, 4.87], [49.61, 6.13]],
+    r: ['Godefroy', 1000, 'Verdun'], tr: ['ambitious', 'brave'], kids: [['Godefroy', 1040]], sp: null },
+  { id: 'ULO', liege: 'HRE', name: 'Duchy of Upper Lotharingia', short: 'Upper Lorraine', tier: 0, rank: DUKE, cul: 'german', faith: 'dawn', cap: [48.69, 6.18], pts: [[49.12, 6.18], [48.68, 5.89]], r: ['Gérard', 1030, 'Châtenois'] },
+  { id: 'HOL', liege: 'HRE', name: 'County of Holland', short: 'Holland', tier: 0, rank: COUNT, cul: 'german', faith: 'dawn', cap: [52.09, 5.12], pts: [[51.9, 4.34], [53.1, 6.0]], r: ['Dirk', 1052, 'Gerulfing'] },
+  { id: 'BOH', liege: 'HRE', name: 'Duchy of Bohemia', short: 'Bohemia', tier: 1, rank: DUKE, cul: 'wslavic', faith: 'dawn', cap: [50.08, 14.43], pts: [[49.59, 17.25], [49.2, 16.61], [49.74, 13.38], [50.53, 14.13], [48.86, 16.05]],
+    r: ['Vratislav', 1032, 'Přemyslid'], tr: ['ambitious', 'gregarious'], sp: ['Svatava', 1046, 'Piast'], kids: [['Judita', 1056, 1], ['Břetislav', 1060], ['Bořivoj', 1064]] },
+  { id: 'TUS', liege: 'HRE', name: 'March of Tuscany', short: 'Tuscany', tier: 1, rank: MARGRAVE, cul: 'italian', faith: 'dawn', cap: [43.84, 10.5], pts: [[43.77, 11.26], [43.32, 11.33], [44.7, 10.63], [44.65, 10.93], [45.16, 10.79], [44.49, 11.34], [43.11, 12.39]],
+    r: ['Beatrice', 1017, 'Canossa', 1], tr: ['zealous', 'diligent'], sp: null, kids: [['Matilde', 1046, 1]] },
+  { id: 'SAV', liege: 'HRE', name: 'March of Turin', short: 'Savoy', tier: 0, rank: MARGRAVE, cul: 'italian', faith: 'dawn', cap: [45.07, 7.69], pts: [[45.57, 5.92], [45.74, 7.32], [44.9, 8.2]],
+    r: ['Adelaide', 1016, 'Arduinici', 1], tr: ['diligent', 'just'], sp: null, kids: [['Pierre', 1048], ['Amédée', 1050], ['Berthe', 1051, 1]] },
+  { id: 'PRO', liege: 'HRE', name: 'County of Provence', short: 'Provence', tier: 0, rank: COUNT, cul: 'frankish', faith: 'dawn', cap: [43.68, 4.63], pts: [[43.3, 5.37], [43.7, 7.27], [45.19, 5.72]], r: ['Bertrand', 1040, 'Provence'] },
+  // ------------------------------------------------------------ Italy
+  { id: 'PAP', name: 'Papal States', short: 'Papal States', tier: 1, rank: POPE, cul: 'italian', faith: 'dawn', col: '#e0d090', cap: [41.9, 12.5], pts: [[42.73, 12.74], [43.62, 13.52], [41.13, 14.78], [42.4, 12.1]], gov: 'theocracy',
+    r: ['Alexander II', 1010, null], tr: ['zealous', 'diligent'], st: { lrn: 13 },
+    rep: { kind: 'conclave', term: 0, cands: [['Hildebrand of Sovana', 1015, ['zealous', 'ambitious', 'diligent'], { lrn: 14, int: 11, dip: 10 }], ['Desiderius of Montecassino', 1027, ['calm', 'diligent'], { lrn: 12 }], ['Peter Damian', 1007, ['zealous', 'honest'], { lrn: 15 }], ['Odo of Châtillon', 1035, ['ambitious', 'zealous'], { lrn: 11, dip: 10 }], ['Hugh Candidus', 1020, ['deceitful', 'ambitious'], { int: 12 }]] } },
+  { id: 'VEN', name: 'Most Serene Republic of Venice', short: 'Venice', tier: 1, rank: DOGE, cul: 'italian', faith: 'dawn', col: '#c8963a', cap: [45.44, 12.33], pts: [[45.41, 11.88], [45.65, 13.78]], gov: 'republic',
+    r: ['Domenico', 1000, 'Contarini'], tr: ['calm', 'diligent', 'zealous'], st: { stw: 12, dip: 10 },
+    rep: { kind: 'patrician', term: 0, fams: [['Selvo', 'Domenico', 1020], ['Falier', 'Vitale', 1030], ['Michiel', 'Vitale', 1040], ['Orseolo', 'Pietro', 1025], ['Dandolo', 'Enrico', 1035]] } },
+  { id: 'GEN', name: 'Republic of Genoa', short: 'Genoa', tier: 0, rank: CONSUL, cul: 'italian', faith: 'dawn', col: '#b84a4a', cap: [44.41, 8.93], pts: [], gov: 'republic',
+    r: [null, 1025, 'della Volta'], rep: { kind: 'patrician', term: 48, fams: [['Embriaco', 'Guglielmo', 1040], ['Doria', 'Ansaldo', 1030], ['Spinola', 'Guido', 1032], ['Grimaldi', 'Otto', 1035]] } },
+  { id: 'PIS', name: 'Republic of Pisa', short: 'Pisa', tier: 0, rank: CONSUL, cul: 'italian', faith: 'dawn', col: '#9a3a6a', cap: [43.72, 10.4], pts: [[42.7, 9.45], [41.92, 8.74]], gov: 'republic',
+    r: [null, 1028, 'Visconti'], rep: { kind: 'patrician', term: 48, fams: [['Gualandi', 'Ugo', 1030], ['Lanfranchi', 'Ildebrando', 1033], ['Orlandi', 'Gherardo', 1027], ['Sismondi', 'Rainerio', 1036]] } },
+  { id: 'APU', name: 'Duchy of Apulia and Calabria', short: 'Apulia', tier: 1, rank: DUKE, cul: 'frankish', faith: 'dawn', col: '#5a8a5a', cap: [40.99, 15.65], pts: [[39.3, 16.25], [41.6, 15.9], [38.11, 15.65], [40.47, 17.24]],
+    r: ['Robert Guiscard', 1015, 'Hauteville'], tr: ['ambitious', 'brave', 'deceitful'], st: { mar: 13, int: 11 }, sp: ['Sikelgaita', 1040, 'Salerno'],
+    kids: [['Bohemond', 1054], ['Roger Borsa', 1060], ['Guy', 1061], ['Mathilde', 1062, 1]] },
+  { id: 'CAL', liege: 'APU', family: 'APU', name: 'County of Calabria', short: 'Calabria', tier: 0, rank: COUNT, cul: 'frankish', faith: 'dawn', cap: [38.61, 16.07], pts: [], r: ['Roger', 1031, 'Hauteville'], tr: ['ambitious', 'brave', 'diligent'], st: { mar: 12 } },
+  { id: 'CAP', name: 'Principality of Capua', short: 'Capua', tier: 1, rank: PRINCE, cul: 'frankish', faith: 'dawn', col: '#7a5a9a', cap: [41.1, 14.21], pts: [[41.6, 14.23], [41.21, 13.57]], r: ['Richard', 1025, 'Drengot'], tr: ['ambitious', 'greedy'], kids: [['Jordan', 1046]], sp: null },
+  { id: 'SIC', name: 'Emirate of Sicily', short: 'Sicily', tier: 1, rank: EMIR, cul: 'arabic', faith: 'star', col: '#4a9a6a', cap: [37.57, 14.28], pts: [[38.12, 13.36], [37.31, 13.58], [37.07, 15.29], [38.02, 12.51], [35.9, 14.5]], r: ['Ibn al-Hawwas', 1020, 'Kalbid'], tr: ['brave', 'wrathful'] },
+  { id: 'CAG', name: 'Judicate of Cagliari', short: 'Cagliari', tier: 0, rank: JUDGE, cul: 'italian', faith: 'dawn', col: '#8a9a4a', cap: [39.22, 9.12], pts: [[39.9, 8.59]], r: ['Orzocco Torchitorio', 1030, 'Lacon-Gunale'] },
+  { id: 'TOR', name: 'Judicate of Torres', short: 'Torres', tier: 0, rank: JUDGE, cul: 'italian', faith: 'dawn', col: '#6a7a9a', cap: [40.83, 8.4], pts: [[40.92, 9.5]], r: ['Barisone', 1025, 'Lacon-Gunale'] },
+  // ------------------------------------------------------------ Iberia
+  { id: 'CAS', name: 'Kingdom of Castile', short: 'Castile', tier: 2, rank: KING, cul: 'iberian', faith: 'dawn', col: '#c9a03a', cap: [42.34, -3.7], pts: [[41.76, -2.46], [42.01, -4.53], [43.3, -4.0], [40.95, -4.12], [41.17, -2.43]],
+    r: ['Sancho', 1036, 'Jiménez'], tr: ['ambitious', 'brave', 'wrathful'], st: { mar: 12 }, sp: null, sibs: [['Urraca', 1033, 1], ['Elvira', 1038, 1]], claims: ['León', 'Galicia'] },
+  { id: 'LEO', name: 'Kingdom of León', short: 'León', tier: 2, rank: KING, cul: 'iberian', faith: 'dawn', col: '#a8463a', family: 'CAS', cap: [42.6, -5.57], pts: [[43.36, -5.85], [41.5, -5.75], [40.96, -5.66], [40.66, -4.7]],
+    r: ['Alfonso', 1040, 'Jiménez'], tr: ['ambitious', 'diligent', 'zealous'], st: { dip: 11 }, sp: null, claims: ['Castile', 'Galicia'] },
+  { id: 'GAL', name: 'Kingdom of Galicia', short: 'Galicia', tier: 2, rank: KING, cul: 'iberian', faith: 'dawn', col: '#5a7aa8', family: 'CAS', cap: [42.88, -8.54], pts: [[43.01, -7.56], [41.55, -8.42], [41.15, -8.61], [40.2, -8.42]],
+    r: ['García', 1042, 'Jiménez'], tr: ['craven', 'content'], sp: null },
+  { id: 'NAV', name: 'Kingdom of Navarre', short: 'Navarre', tier: 2, rank: KING, cul: 'iberian', faith: 'dawn', col: '#b05a7a', cap: [42.81, -1.64], pts: [[42.42, -2.73], [42.85, -2.67]], r: ['Sancho', 1039, 'Jiménez'], tr: ['arbitrary', 'cruel'] },
+  { id: 'ARA', name: 'Kingdom of Aragon', short: 'Aragon', tier: 1, rank: KING, cul: 'iberian', faith: 'dawn', col: '#d4b44a', cap: [42.57, -0.55], pts: [[42.4, 0.5]], r: ['Sancho Ramírez', 1042, 'Jiménez'], tr: ['brave', 'zealous', 'ambitious'] },
+  { id: 'BAR', name: 'County of Barcelona', short: 'Barcelona', tier: 1, rank: COUNT, cul: 'iberian', faith: 'dawn', col: '#d08a3a', cap: [41.39, 2.17], pts: [[41.98, 2.82], [41.12, 1.25], [42.36, 1.46]],
+    r: ['Ramon Berenguer', 1023, 'Barcelona'], tr: ['just', 'diligent'], st: { stw: 12 }, sp: ['Almodis', 1020, 'La Marche'], kids: [['Ramon Berenguer', 1053], ['Berenguer Ramon', 1053]] },
+  { id: 'ZAR', name: 'Taifa of Zaragoza', short: 'Zaragoza', tier: 1, rank: EMIR, cul: 'arabic', faith: 'star', col: '#4a8a5a', cap: [41.65, -0.88], pts: [[41.62, 0.62], [40.81, 0.52], [41.35, -1.64], [42.14, -0.41]], r: ['al-Muqtadir', 1020, 'Banu Hud'], tr: ['diligent', 'cynical'], st: { lrn: 12 } },
+  { id: 'TOL', name: 'Taifa of Toledo', short: 'Toledo', tier: 1, rank: EMIR, cul: 'arabic', faith: 'star', col: '#6aa07a', cap: [39.86, -4.02], pts: [[40.42, -3.7], [40.07, -2.13], [38.98, -3.83], [40.63, -3.17]], r: ['al-Mamun', 1015, 'Dhu-n-Nunid'], tr: ['ambitious', 'gregarious'] },
+  { id: 'BAD', name: 'Taifa of Badajoz', short: 'Badajoz', tier: 1, rank: EMIR, cul: 'arabic', faith: 'star', col: '#7aa04a', cap: [38.88, -6.97], pts: [[38.72, -9.14], [38.92, -6.34], [39.24, -8.69], [38.57, -7.91], [39.98, -6.54]], r: ['al-Muzaffar', 1015, 'Aftasid'], tr: ['cynical', 'diligent'] },
+  { id: 'SEV', name: 'Taifa of Seville', short: 'Seville', tier: 1, rank: EMIR, cul: 'arabic', faith: 'star', col: '#3a7a6a', cap: [37.39, -5.98], pts: [[37.88, -4.78], [37.19, -8.44], [36.53, -6.29], [37.77, -3.79]], r: ['al-Mutadid', 1012, 'Abbadid'], tr: ['cruel', 'ambitious', 'deceitful'], sp: null, kids: [['al-Mutamid', 1040]] },
+  { id: 'GRA', name: 'Taifa of Granada', short: 'Granada', tier: 1, rank: EMIR, cul: 'berber', faith: 'star', col: '#8a5a4a', cap: [37.18, -3.6], pts: [[36.72, -4.42], [36.13, -5.45]], r: ['Badis', 1000, 'Zirid'], tr: ['wrathful', 'cruel'] },
+  { id: 'VAL', name: 'Taifa of Valencia', short: 'Valencia', tier: 0, rank: EMIR, cul: 'arabic', faith: 'star', col: '#5a9a8a', cap: [39.47, -0.38], pts: [[37.99, -1.13]], r: ['Abd al-Malik', 1040, 'Amirid'] },
+  { id: 'DEN_', name: 'Taifa of Dénia', short: 'Dénia', tier: 0, rank: EMIR, cul: 'arabic', faith: 'star', col: '#4a6a8a', cap: [38.84, 0.1], pts: [[39.57, 2.65]], r: ['Iqbal al-Dawla', 1010, 'Mujahid'] },
+  { id: 'ALM', name: 'Taifa of Almería', short: 'Almería', tier: 0, rank: EMIR, cul: 'arabic', faith: 'star', col: '#7a6a3a', cap: [36.84, -2.46], pts: [], r: ['al-Mutasim', 1035, 'Banu Sumadih'], tr: ['gregarious'] },
+  // ------------------------------------------------------------ Central & Eastern Europe
+  { id: 'POL', name: 'Duchy of Poland', short: 'Poland', tier: 1, rank: DUKE, cul: 'wslavic', faith: 'dawn', col: '#c06070', cap: [50.06, 19.94], pts: [[51.11, 17.04], [52.41, 16.93], [52.53, 17.6], [52.55, 19.7], [50.68, 21.75], [52.06, 19.2], [52.0, 21.2], [51.25, 22.57], [52.67, 18.33], [50.67, 17.93], [51.66, 16.08], [54.35, 18.65]],
+    r: ['Bolesław', 1042, 'Piast'], tr: ['ambitious', 'generous', 'brave'], st: { mar: 11 }, sp: ['Vysheslava', 1047, 'Rurikid'], sibs: [['Władysław', 1044], ['Mieszko', 1045]] },
+  { id: 'HUN', name: 'Kingdom of Hungary', short: 'Hungary', tier: 2, rank: KING, cul: 'magyar', faith: 'dawn', col: '#5a8a4a', cap: [47.19, 18.41], pts: [[47.79, 18.74], [46.07, 18.23], [46.53, 18.98], [46.25, 20.15], [47.13, 21.88], [47.9, 20.38], [47.69, 17.63], [46.07, 23.58], [47.17, 20.18], [45.33, 17.68]],
+    r: ['Salamon', 1053, 'Árpád'], tr: ['arbitrary', 'brave'], sp: ['Judith', 1054, 'Salian'] },
+  { id: 'NYI', liege: 'HUN', name: 'Ducatus of Nitra', short: 'Nitra', tier: 1, rank: DUKE, cul: 'magyar', faith: 'dawn', cap: [48.31, 18.09], pts: [[48.7, 21.3], [48.7, 19.1]],
+    r: ['Géza', 1040, 'Árpád'], tr: ['ambitious', 'diligent', 'just'], sibs: [['László', 1040], ['Lampert', 1045]], claims: ['Hungary'] },
+  { id: 'CRO', name: 'Kingdom of Croatia', short: 'Croatia', tier: 2, rank: KING, cul: 'sslavic', faith: 'dawn', col: '#4a6a9a', cap: [43.94, 15.45], pts: [[44.04, 16.2], [43.51, 16.44], [44.12, 15.23], [45.81, 15.98], [44.0, 18.0], [45.0, 17.0]], r: ['Petar Krešimir', 1030, 'Trpimirović'], tr: ['ambitious', 'diligent'] },
+  { id: 'DUK', name: 'Kingdom of Duklja', short: 'Duklja', tier: 1, rank: PRINCE, cul: 'sslavic', faith: 'dawn', col: '#9a6a5a', cap: [42.07, 19.51], pts: [[43.15, 20.43], [42.84, 17.7], [42.65, 18.09]], r: ['Mihailo', 1020, 'Vojislavljević'], tr: ['ambitious'], sp: null, kids: [['Constantine Bodin', 1050]] },
+  // ------------------------------------------------------------ Rus & the steppe
+  { id: 'KIE', name: 'Grand Principality of Kiev', short: 'Kievan Rus', tier: 2, rank: GRAND_PRINCE, cul: 'eslavic', faith: 'eastern', col: '#6aa060', cap: [50.45, 30.52], pts: [[52.07, 27.73], [50.85, 24.32], [49.12, 24.72], [49.78, 22.77], [58.52, 31.27], [57.82, 28.33], [60.0, 32.3], [54.78, 32.05], [60.03, 37.8], [59.0, 34.0], [56.5, 31.5]],
+    r: ['Iziaslav', 1024, 'Rurikid'], tr: ['content', 'zealous', 'craven'], sp: ['Gertrude', 1025, 'Piast'], kids: [['Mstislav', 1040], ['Yaropolk', 1043], ['Sviatopolk', 1050]] },
+  { id: 'CHE', liege: 'KIE', family: 'KIE', name: 'Principality of Chernigov', short: 'Chernigov', tier: 1, rank: PRINCE, cul: 'eslavic', faith: 'eastern', cap: [51.49, 31.3], pts: [[52.0, 33.27], [51.73, 36.19], [54.63, 39.74], [55.58, 42.05], [55.75, 37.6], [53.5, 35.0]],
+    r: ['Sviatoslav', 1027, 'Rurikid'], tr: ['ambitious', 'greedy'], sp: ['Oda', 1040, 'Stade'], kids: [['Gleb', 1052], ['Oleg', 1053], ['Davyd', 1050], ['Roman', 1055], ['Yaroslav', 1062]] },
+  { id: 'PER', liege: 'KIE', family: 'KIE', name: 'Principality of Pereyaslavl', short: 'Pereyaslavl', tier: 1, rank: PRINCE, cul: 'eslavic', faith: 'eastern', cap: [50.07, 31.45], pts: [[57.19, 39.41], [56.42, 40.45], [57.63, 39.87], [49.0, 33.5]],
+    r: ['Vsevolod', 1030, 'Rurikid'], tr: ['calm', 'diligent'], st: { lrn: 12 }, sp: ['Maria', 1035, 'Monomachos'], kids: [['Vladimir', 1053], ['Yanka', 1055, 1]] },
+  { id: 'POT', name: 'Principality of Polotsk', short: 'Polotsk', tier: 1, rank: PRINCE, cul: 'eslavic', faith: 'eastern', col: '#8a9a5a', cap: [55.49, 28.78], pts: [[53.9, 27.57], [54.6, 26.0]], r: ['Vseslav', 1039, 'Rurikid'], tr: ['ambitious', 'deceitful', 'brave'], claims: ['Kievan Rus'] },
+  { id: 'TMU', name: 'Principality of Tmutarakan', short: 'Tmutarakan', tier: 0, rank: PRINCE, cul: 'eslavic', faith: 'eastern', col: '#5a8a7a', cap: [45.22, 36.7], pts: [], r: ['Rostislav', 1038, 'Rurikid'], tr: ['ambitious', 'brave'] },
+  { id: 'VBU', name: 'Volga Bulgaria', short: 'Volga Bulgaria', tier: 2, rank: EMIR, cul: 'turkic', faith: 'star', col: '#7a8a4a', cap: [54.98, 49.03], pts: [[54.98, 50.38], [56.0, 50.5], [54.2, 52.5], [55.5, 47.5]], r: [null, 1025, null] },
+  { id: 'MOR', name: 'Mordvin Tribes', short: 'Mordva', tier: 0, rank: CHIEF, cul: 'finnic', faith: 'oldgods', col: '#8a7a9a', cap: [54.2, 44.2], pts: [[53.5, 46.0]], r: [null, 1030, null] },
+  { id: 'CUM', name: 'Cuman–Kipchak Confederation', short: 'Cumania', tier: 2, rank: KHAN, cul: 'turkic', faith: 'oldgods', col: '#b08a5a', cap: [48.5, 39.0], pts: [[47.5, 35.5], [46.5, 33.5], [49.5, 44.5], [47.7, 42.6], [48.0, 47.0], [46.35, 48.04], [49.9, 36.4]], r: [null, 1030, null], tr: ['brave', 'wrathful'] },
+  { id: 'KIP', name: 'Eastern Kipchaks', short: 'Kipchaks', tier: 1, rank: KHAN, cul: 'turkic', faith: 'oldgods', col: '#a09a6a', cap: [49.5, 60.0], pts: [[47.5, 66.0], [50.5, 72.0], [51.0, 55.0]], r: [null, 1035, null] },
+  { id: 'ALA', name: 'Kingdom of Alania', short: 'Alania', tier: 1, rank: KING, cul: 'caucasian', faith: 'eastern', col: '#8a6a7a', cap: [43.7, 44.6], pts: [[43.7, 42.0]], r: ['Durgulel', 1030, 'Alan'], tr: ['brave'] },
+  // ------------------------------------------------------------ Byzantium & the Caucasus
+  { id: 'BYZ', name: 'Byzantine Empire', short: 'Byzantium', tier: 3, rank: EMPEROR, cul: 'greek', faith: 'eastern', col: '#8a5aa8', cap: [41.01, 28.98],
+    pts: [[41.68, 26.56], [42.14, 24.75], [42.7, 23.32], [43.21, 27.91], [43.15, 26.82], [44.12, 27.26], [43.99, 22.88], [43.32, 21.9], [42.0, 21.43], [40.64, 22.94], [41.12, 20.8], [41.32, 19.45], [39.64, 22.42],
+      [38.32, 23.32], [37.98, 23.73], [37.07, 22.43], [38.25, 21.73], [39.16, 20.99], [39.62, 19.92], [35.34, 25.13], [36.43, 28.22], [35.17, 33.36], [40.43, 29.72], [40.19, 29.06], [38.42, 27.14], [37.94, 27.34], [36.89, 30.71],
+      [37.87, 32.48], [39.02, 31.29], [39.93, 32.86], [41.38, 33.78], [42.03, 35.15], [40.65, 35.83], [41.0, 39.72], [38.72, 35.49], [39.75, 37.02], [38.35, 38.31], [36.92, 34.89], [36.38, 33.93], [36.2, 36.16], [37.16, 38.79],
+      [39.9, 41.27], [39.14, 42.54], [41.12, 16.87], [40.15, 18.49], [44.97, 19.61], [44.82, 20.46], [44.61, 33.52]],
+    r: ['Konstantinos', 1006, 'Doukas'], tr: ['greedy', 'craven', 'just'], st: { stw: 11, mar: 4 }, sp: ['Eudokia', 1030, 'Makrembolitissa'],
+    kids: [['Michael', 1050], ['Anna', 1052, 1], ['Theodora', 1055, 1], ['Andronikos', 1057], ['Konstantios', 1060], ['Zoe', 1062, 1]] },
+  { id: 'GEO', name: 'Kingdom of Georgia', short: 'Georgia', tier: 2, rank: KING, cul: 'caucasian', faith: 'eastern', col: '#a84a5a', cap: [42.27, 42.7], pts: [[43.0, 41.0], [41.18, 41.82], [41.72, 44.79], [42.0, 43.5]],
+    r: ['Bagrat', 1018, 'Bagrationi'], tr: ['ambitious', 'diligent'], sp: ['Borena', 1030, 'Alan'], kids: [['Maria', 1050, 1], ['Giorgi', 1054]] },
+  { id: 'KAK', name: 'Kingdom of Kakheti', short: 'Kakheti', tier: 1, rank: KING, cul: 'caucasian', faith: 'eastern', col: '#7a5a3a', cap: [41.92, 45.47], pts: [], r: ['Aghsartan', 1035, 'Kvirikid'] },
+  { id: 'LOR', name: 'Kingdom of Lori', short: 'Lori', tier: 1, rank: KING, cul: 'caucasian', faith: 'eastern', col: '#9a7a4a', cap: [41.0, 44.5], pts: [[40.0, 44.58]], r: ['Kyurike', 1020, 'Bagratuni'] },
+  { id: 'SHI', name: 'Shirvanshahs', short: 'Shirvan', tier: 1, rank: K('Shirvanshah', 'Shirvanshah'), cul: 'persian', faith: 'star', col: '#4a7a8a', cap: [40.63, 48.64], pts: [[40.4, 49.87], [42.06, 48.29], [40.68, 46.36]], r: ['Fariburz', 1030, 'Kasranid'] },
+  // ------------------------------------------------------------ The Islamic world
+  { id: 'SEL', name: 'Great Seljuk Empire', short: 'Seljuks', tier: 3, rank: SULTAN, cul: 'turkic', faith: 'star', col: '#3f8a8a', cap: [35.59, 51.43],
+    pts: [[32.65, 51.67], [29.59, 52.58], [34.8, 48.51], [34.31, 47.07], [38.08, 46.29], [38.25, 48.29], [37.39, 46.24], [36.27, 50.0], [37.28, 49.58], [36.47, 52.35], [36.84, 54.43], [36.21, 58.8], [36.48, 59.52], [37.6, 61.83],
+      [34.35, 62.2], [36.76, 66.9], [42.3, 59.15], [40.51, 43.57], [40.6, 43.1], [38.5, 43.38], [31.32, 48.67], [31.9, 54.37], [30.96, 61.86], [28.75, 54.55], [37.22, 67.28], [32.03, 44.4], [30.51, 47.81], [32.18, 46.3]],
+    r: ['Alp Arslan', 1029, 'Seljuk'], tr: ['brave', 'ambitious', 'zealous', 'just'], st: { mar: 15, dip: 10 }, sp: ['Akka', 1035, null], kids: [['Malik-Shah', 1055], ['Arslan Arghun', 1058], ['Tekish', 1060], ['Tutush', 1066]] },
+  { id: 'KRM', liege: 'SEL', family: 'SEL', name: 'Sultanate of Kerman', short: 'Kerman', tier: 1, rank: K('Malik', 'Malika'), cul: 'turkic', faith: 'star', cap: [30.28, 57.08], pts: [[29.1, 58.36], [27.1, 56.45]], r: ['Qavurt', 1020, 'Seljuk'], tr: ['ambitious', 'deceitful'] },
+  { id: 'ABB', liege: 'SEL', name: 'Abbasid Caliphate', short: 'Abbasids', tier: 2, rank: CALIPH, cul: 'arabic', faith: 'star', cap: [33.31, 44.36], pts: [[34.2, 43.87]], r: ['al-Qaim', 1001, 'Abbasid'], tr: ['zealous', 'content'], st: { lrn: 12 }, kids: [['Muhammad', 1030]], sp: null },
+  { id: 'MAR', name: 'Marwanid Emirate', short: 'Marwanids', tier: 1, rank: EMIR, cul: 'persian', faith: 'star', col: '#8a8a4a', cap: [38.13, 41.0], pts: [[37.91, 40.24]], r: ['Nizam al-Din Nasr', 1030, 'Marwanid'] },
+  { id: 'UQA', name: 'Uqaylid Emirate', short: 'Uqaylids', tier: 1, rank: EMIR, cul: 'arabic', faith: 'shia', col: '#5a6a9a', cap: [36.34, 43.13], pts: [[35.95, 39.02], [35.02, 40.45], [36.4, 41.9]], r: ['Muslim ibn Quraysh', 1030, 'Uqaylid'], tr: ['ambitious', 'brave'] },
+  { id: 'MIR', name: 'Mirdasid Emirate', short: 'Aleppo', tier: 1, rank: EMIR, cul: 'arabic', faith: 'shia', col: '#9a6a8a', cap: [36.2, 37.15], pts: [[35.13, 36.75]], r: ['Mahmud ibn Nasr', 1035, 'Mirdasid'] },
+  { id: 'FAT', name: 'Fatimid Caliphate', short: 'Fatimids', tier: 3, rank: CALIPH, cul: 'arabic', faith: 'shia', col: '#4a9a5a', cap: [30.04, 31.24],
+    pts: [[31.2, 29.92], [31.42, 31.81], [29.31, 30.84], [27.18, 31.18], [25.91, 32.76], [24.09, 32.9], [31.67, 34.57], [31.78, 35.22], [32.93, 35.08], [33.27, 35.2], [33.51, 36.29], [34.44, 35.83], [34.73, 36.71], [31.18, 35.7], [29.53, 35.0], [22.33, 36.49], [29.2, 25.5]],
+    r: ['al-Mustansir', 1029, 'Fatimid'], tr: ['lazy', 'generous'], st: { mar: 3 }, sp: null, kids: [['Nizar', 1045]] },
+  { id: 'SUL', name: 'Sulayhid Kingdom', short: 'Yemen', tier: 1, rank: K('Dai', 'Malika'), cul: 'arabic', faith: 'shia', col: '#8aa05a', cap: [15.35, 44.21], pts: [[12.79, 45.02], [14.2, 43.32], [15.93, 48.63], [17.5, 43.5]],
+    r: ['Ali al-Sulayhi', 1010, 'Sulayhid'], tr: ['zealous', 'ambitious'], sp: ['Asma', 1020, null], kids: [['Ahmad al-Mukarram', 1037]] },
+  { id: 'MEC', name: 'Sharifate of Mecca', short: 'Hejaz', tier: 1, rank: K('Sharif', 'Sharifa'), cul: 'arabic', faith: 'star', col: '#6a8a4a', cap: [21.42, 39.83], pts: [[24.47, 39.61], [23.0, 40.5]], r: ['Abu Hashim Muhammad', 1030, 'Hashimid'] },
+  { id: 'QAR', name: 'Qarmatians of Bahrayn', short: 'Bahrayn', tier: 1, rank: K('Sayyid', 'Sayyida'), cul: 'arabic', faith: 'shia', col: '#9a8a6a', cap: [25.38, 49.59], pts: [[24.2, 47.3]], r: [null, 1025, null] },
+  { id: 'OMA', name: 'Imamate of Oman', short: 'Oman', tier: 0, rank: K('Imam', 'Imam'), cul: 'arabic', faith: 'star', col: '#7a6a5a', cap: [22.93, 57.53], pts: [[24.35, 56.71]], r: [null, 1025, null] },
+  { id: 'ZIR', name: 'Zirid Emirate', short: 'Ifriqiya', tier: 2, rank: EMIR, cul: 'berber', faith: 'star', col: '#a06a4a', cap: [35.5, 11.06], pts: [[35.68, 10.1], [36.8, 10.18], [33.88, 10.1], [32.89, 13.19]], r: ['Tamim', 1031, 'Zirid'], tr: ['diligent', 'gregarious'] },
+  { id: 'HAM', name: 'Hammadid Emirate', short: 'Hammadids', tier: 1, rank: EMIR, cul: 'berber', faith: 'star', col: '#b07a4a', cap: [35.82, 4.79], pts: [[36.75, 5.06], [36.36, 6.61], [36.75, 3.06], [35.37, 1.32], [31.95, 5.33]], r: ['al-Nasir', 1030, 'Hammadid'], tr: ['ambitious'] },
+  { id: 'FEZ', name: 'Emirate of Fez', short: 'Fez', tier: 1, rank: EMIR, cul: 'berber', faith: 'star', col: '#7a5a4a', cap: [34.03, -5.0], pts: [[34.88, -1.32], [35.76, -5.83], [34.04, -6.8]], r: [null, 1030, 'Maghrawa'] },
+  { id: 'ALV', name: 'Almoravid Emirate', short: 'Almoravids', tier: 2, rank: EMIR, cul: 'berber', faith: 'star', col: '#b0a04a', cap: [20.6, -13.12], pts: [[17.43, -10.4], [22.5, -12.0], [24.0, -9.0], [26.5, -11.5]],
+    r: ['Abu Bakr ibn Umar', 1020, 'Lamtuna'], tr: ['zealous', 'brave', 'content'] },
+  { id: 'MRK', liege: 'ALV', name: 'Almoravid Maghreb', short: 'Marrakesh', tier: 1, rank: EMIR, cul: 'berber', faith: 'star', cap: [31.63, -7.99], pts: [[30.47, -8.88], [31.28, -4.27], [33.0, -7.6], [29.5, -6.0]],
+    r: ['Yusuf ibn Tashfin', 1009, 'Lamtuna'], tr: ['ambitious', 'zealous', 'diligent', 'brave'], st: { mar: 14, stw: 11 }, sp: ['Zaynab', 1035, null] },
+  { id: 'GHA', name: 'Ghana Empire', short: 'Wagadu', tier: 2, rank: K('Tunka', 'Tunka'), cul: 'sahel', faith: 'oldgods', col: '#c08a4a', cap: [15.77, -8.0], pts: [[14.5, -10.5], [16.5, -5.5], [16.5, -14.5]], r: ['Tunka Manin', 1020, 'Cisse'], tr: ['generous', 'greedy'] },
+  { id: 'GAO', name: 'Kingdom of Gao', short: 'Gao', tier: 1, rank: K('Za', 'Za'), cul: 'sahel', faith: 'star', col: '#9a7a5a', cap: [16.27, -0.04], pts: [[13.9, -4.55], [18.75, 1.17]], r: [null, 1030, 'Za'] },
+  { id: 'KAN', name: 'Kanem', short: 'Kanem', tier: 1, rank: K('Mai', 'Magira'), cul: 'sahel', faith: 'oldgods', col: '#8a6a3a', cap: [13.9, 15.8], pts: [[16.5, 15.0], [26.17, 15.13]], r: [null, 1030, 'Duguwa'] },
+  { id: 'MAK', name: 'Kingdom of Makuria', short: 'Makuria', tier: 2, rank: KING, cul: 'nubian', faith: 'eastern', col: '#a0603a', cap: [18.22, 30.74], pts: [[21.0, 30.8], [19.5, 33.0]], r: [null, 1025, null] },
+  { id: 'ALO', name: 'Kingdom of Alodia', short: 'Alodia', tier: 1, rank: KING, cul: 'nubian', faith: 'eastern', col: '#8a5a4a', cap: [15.5, 32.7], pts: [[13.0, 33.0], [14.0, 35.5]], r: [null, 1025, null] },
+  { id: 'ETH', name: 'Kingdom of Ethiopia', short: 'Ethiopia', tier: 2, rank: K('Negus', 'Negiste'), cul: 'habesha', faith: 'eastern', col: '#7a8a3a', cap: [12.03, 39.04], pts: [[14.13, 38.72], [10.0, 38.5], [13.0, 37.5]], r: [null, 1030, null] },
+  // ------------------------------------------------------------ Central Asia & India
+  { id: 'KAR', name: 'Western Karakhanid Khanate', short: 'Karakhanids', tier: 2, rank: KHAN, cul: 'turkic', faith: 'star', col: '#7a6aa0', cap: [39.65, 66.96], pts: [[39.77, 64.42], [40.28, 69.62], [41.3, 69.24], [38.5, 68.8]], r: ['Ibrahim Tamghach Khan', 1010, 'Karakhanid'], tr: ['just', 'zealous'] },
+  { id: 'EKA', name: 'Eastern Karakhanid Khanate', short: 'Kashgar', tier: 2, rank: KHAN, cul: 'turkic', faith: 'star', col: '#6a5a8a', cap: [39.47, 75.99], pts: [[42.75, 75.25], [40.77, 73.3], [42.9, 71.37], [37.11, 79.93]], r: [null, 1030, 'Karakhanid'] },
+  { id: 'GHZ', name: 'Ghaznavid Sultanate', short: 'Ghaznavids', tier: 3, rank: SULTAN, cul: 'turkic', faith: 'star', col: '#4a7a5a', cap: [33.55, 68.42], pts: [[34.53, 69.17], [31.55, 64.36], [31.61, 65.71], [34.01, 71.58], [31.55, 74.35], [30.2, 71.47], [32.5, 72.5], [34.4, 64.9]],
+    r: ['Ibrahim', 1033, 'Ghaznavid'], tr: ['zealous', 'calm', 'diligent'], st: { lrn: 11 } },
+  { id: 'SND', name: 'Soomra Sindh', short: 'Sindh', tier: 1, rank: EMIR, cul: 'indic', faith: 'shia', col: '#8a9a7a', cap: [25.88, 68.78], pts: [[24.75, 67.92], [27.5, 68.2]], r: [null, 1030, 'Soomra'] },
+  { id: 'KSH', name: 'Kingdom of Kashmir', short: 'Kashmir', tier: 1, rank: KING, cul: 'indic', faith: 'wheel', col: '#9a8aba', cap: [34.08, 74.8], pts: [], r: ['Kalasha', 1045, 'Lohara'], tr: ['arbitrary', 'lazy'] },
+  { id: 'CHA', name: 'Chahamanas of Shakambhari', short: 'Shakambhari', tier: 1, rank: MAHARAJA, cul: 'indic', faith: 'wheel', col: '#c07a5a', cap: [26.45, 74.64], pts: [[28.61, 77.21], [27.5, 75.5]], r: ['Durlabharaja', 1035, 'Chahamana'] },
+  { id: 'GUJ', name: 'Chaulukyas of Gujarat', short: 'Gujarat', tier: 2, rank: MAHARAJA, cul: 'indic', faith: 'wheel', col: '#c09a4a', cap: [23.85, 72.12], pts: [[20.89, 70.4], [21.7, 72.98], [22.3, 70.8]], r: ['Karna', 1040, 'Chaulukya'], tr: ['ambitious', 'zealous'] },
+  { id: 'MAL', name: 'Paramaras of Malwa', short: 'Malwa', tier: 2, rank: MAHARAJA, cul: 'indic', faith: 'wheel', col: '#a05a7a', cap: [22.6, 75.3], pts: [[23.18, 75.78], [23.5, 77.5]], r: ['Jayasimha', 1030, 'Paramara'] },
+  { id: 'KAL', name: 'Kalachuris of Tripuri', short: 'Chedi', tier: 2, rank: MAHARAJA, cul: 'indic', faith: 'wheel', col: '#7a9a5a', cap: [23.17, 79.95], pts: [[25.32, 83.01], [22.0, 82.0], [27.05, 79.92]], r: ['Lakshmikarna', 1010, 'Kalachuri'], tr: ['ambitious', 'brave'], st: { mar: 12 } },
+  { id: 'CHD', name: 'Chandelas of Jejakabhukti', short: 'Chandelas', tier: 1, rank: MAHARAJA, cul: 'indic', faith: 'wheel', col: '#5a8a9a', cap: [24.85, 79.93], pts: [[26.22, 78.18]], r: ['Kirtivarman', 1030, 'Chandela'] },
+  { id: 'PAL', name: 'Pala Empire', short: 'Palas', tier: 2, rank: K('Emperor', 'Empress'), cul: 'indic', faith: 'wheel', col: '#c06a4a', cap: [25.6, 85.14], pts: [[24.87, 88.13], [22.3, 87.92], [26.0, 87.0]], r: ['Vigrahapala', 1020, 'Pala'], tr: ['content', 'zealous'] },
+  { id: 'KMR', name: 'Kingdom of Kamarupa', short: 'Kamarupa', tier: 1, rank: KING, cul: 'indic', faith: 'wheel', col: '#8a7a4a', cap: [26.14, 91.74], pts: [], r: [null, 1030, 'Pala of Kamarupa'] },
+  { id: 'GNG', name: 'Eastern Gangas', short: 'Kalinga', tier: 1, rank: MAHARAJA, cul: 'indic', faith: 'wheel', col: '#6a6aa0', cap: [18.4, 84.08], pts: [[19.81, 85.83], [20.5, 84.0]], r: ['Vajrahasta', 1020, 'Eastern Ganga'] },
+  { id: 'WCH', name: 'Western Chalukya Empire', short: 'Chalukyas', tier: 3, rank: K('Emperor', 'Empress'), cul: 'indic', faith: 'wheel', col: '#b0804a', cap: [17.87, 76.95], pts: [[19.94, 75.21], [14.53, 75.02], [15.49, 73.83], [19.2, 72.97], [18.5, 73.9], [16.5, 74.5], [17.0, 79.0], [15.5, 77.5]],
+    r: ['Someshvara', 1010, 'Chalukya'], tr: ['brave', 'wrathful'], sp: null, kids: [['Someshvara', 1040], ['Vikramaditya', 1045], ['Jayasimha', 1050]] },
+  { id: 'CHO', name: 'Chola Empire', short: 'Cholas', tier: 3, rank: K('Emperor', 'Empress'), cul: 'indic', faith: 'wheel', col: '#c04a3a', cap: [11.21, 79.45], pts: [[12.84, 79.7], [10.79, 79.14], [9.93, 78.12], [12.18, 77.03], [8.89, 76.61], [17.0, 81.8], [7.94, 81.0], [8.31, 80.4], [11.25, 75.78], [14.5, 79.5]],
+    r: ['Virarajendra', 1020, 'Chola'], tr: ['ambitious', 'brave', 'zealous'], st: { mar: 13 }, sp: null, kids: [['Adhirajendra', 1045]] },
+  { id: 'RUH', name: 'Principality of Ruhuna', short: 'Ruhuna', tier: 0, rank: PRINCE, cul: 'indic', faith: 'wheel', col: '#7a9a8a', cap: [6.13, 81.12], pts: [], r: ['Vijayabahu', 1039, 'Vijayabahu'], tr: ['ambitious', 'brave', 'diligent'], claims: ['Cholas'] },
+];
+
+// Province names: real places of the eleventh century. Listed roughly by importance;
+// each county takes the first unused name that falls inside it.
+const REAL_PLACES = `London 51.5 -0.12|Paris 48.86 2.35|Constantinople 41.01 28.98|Rome 41.9 12.5|Baghdad 33.31 44.36|Cairo 30.04 31.24|Kiev 50.45 30.52|Venice 45.44 12.33|Córdoba 37.88 -4.78|Isfahan 32.65 51.67
+|Winchester 51.06 -1.31|York 53.96 -1.08|Canterbury 51.28 1.08|Norwich 52.63 1.3|Lincoln 53.23 -0.54|Chester 53.19 -2.89|Exeter 50.72 -3.53|Durham 54.78 -1.57|Bristol 51.45 -2.59|Oxford 51.75 -1.26|Tamworth 52.63 -1.69|Shrewsbury 52.71 -2.75|Carlisle 54.89 -2.93|Hereford 52.06 -2.72|Cambridge 52.2 0.12|Leicester 52.63 -1.13|Bamburgh 55.6 -1.7|Cornwall 50.47 -4.72|Sussex 50.9 -0.2|Lancaster 54.05 -2.8
+|Scone 56.42 -3.45|Dunfermline 56.07 -3.46|Edinburgh 55.95 -3.19|Aberdeen 57.15 -2.1|Moray 57.65 -3.32|Inverness 57.48 -4.22|Strathclyde 55.94 -4.57|Galloway 54.73 -4.42|Argyll 56.09 -5.48|Caithness 58.44 -3.09|Orkney 58.98 -2.96|Ross 57.6 -5.0|The Isles 57.3 -6.2|Sutherland 58.0 -4.4
+|Dublin 53.35 -6.26|Ferns 52.59 -6.5|Thomond 52.81 -8.44|Limerick 52.66 -8.63|Cork 51.9 -8.47|Waterford 52.26 -7.11|Cashel 52.52 -7.89|Meath 53.58 -6.61|Armagh 54.35 -6.65|Ailech 55.02 -7.4|Connacht 53.51 -8.85|Galway 53.27 -9.05|Bréifne 54.0 -7.7|Ulaid 54.33 -5.71|Kerry 52.27 -9.7
+|Aberffraw 53.19 -4.46|Powys 52.68 -3.31|Dinefwr 51.88 -3.99|Dyfed 51.88 -5.27|Morgannwg 51.48 -3.18|Gwent 51.6 -2.9
+|Orléans 47.9 1.9|Rouen 49.44 1.1|Caen 49.18 -0.37|Coutances 49.05 -1.44|Maine 48.0 0.2|Rennes 48.11 -1.68|Nantes 47.22 -1.55|Vannes 47.66 -2.76|Cornouaille 48.0 -4.1|Penthièvre 48.5 -2.8|Angers 47.47 -0.55|Tours 47.39 0.69|Blois 47.59 1.33|Chartres 48.45 1.49|Troyes 48.3 4.08|Reims 49.26 4.03|Meaux 48.96 2.88|Amiens 49.9 2.3|Beauvais 49.43 2.08|Laon 49.56 3.62|Bruges 51.21 3.22|Ghent 51.05 3.72|Artois 50.29 2.78|Boulogne 50.73 1.61|Dijon 47.32 5.04|Auxerre 47.8 3.57|Nevers 46.99 3.16|Bourges 47.08 2.4|Poitiers 46.58 0.34|Limoges 45.83 1.26|Angoulême 45.65 0.16|Saintes 45.75 -0.63|Bordeaux 44.84 -0.58|Labourd 43.49 -1.47|Armagnac 43.65 0.59|Toulouse 43.6 1.44|Carcassonne 43.21 2.35|Narbonne 43.18 3.0|Montpellier 43.61 3.88|Rouergue 44.35 2.57|Auvergne 45.78 3.08|Le Puy 45.04 3.88|Périgord 45.18 0.72|Quercy 44.45 1.44|Béarn 43.3 -0.37|Foix 42.96 1.6|Berry 46.6 2.0|Vermandois 49.85 3.29
+|Utrecht 52.09 5.12|Holland 51.9 4.34|Frisia 53.1 6.0|Brabant 50.85 4.35|Liège 50.63 5.57|Namur 50.47 4.87|Aachen 50.78 6.08|Cologne 50.94 6.96|Trier 49.75 6.64|Metz 49.12 6.18|Toul 48.68 5.89|Nancy 48.69 6.18|Verdun 49.16 5.38|Luxembourg 49.61 6.13|Mainz 50.0 8.27|Frankfurt 50.11 8.68|Speyer 49.32 8.43|Worms 49.63 8.36|Strasbourg 48.57 7.75|Basel 47.56 7.59|Zürich 47.37 8.54|Constance 47.66 9.17|Ulm 48.4 9.99|Augsburg 48.37 10.9|Regensburg 49.01 12.1|Freising 48.4 11.75|Salzburg 47.8 13.04|Passau 48.57 13.43|Vienna 48.21 16.37|Melk 48.23 15.33|Styria 47.07 15.44|Carinthia 46.62 14.31|Carniola 46.06 14.51|Aquileia 45.77 13.37|Trent 46.07 11.12|Brixen 46.71 11.65|Verona 45.44 10.99|Bamberg 49.89 10.89|Würzburg 49.79 9.95|Nuremberg 49.45 11.08|Fulda 50.55 9.68|Hesse 51.31 9.48|Goslar 51.9 10.43|Magdeburg 52.13 11.63|Brunswick 52.27 10.52|Hildesheim 52.15 9.95|Lüneburg 53.25 10.41|Bremen 53.08 8.8|Hamburg 53.55 9.99|Münster 51.96 7.63|Paderborn 51.72 8.76|Osnabrück 52.28 8.05|Meissen 51.16 13.47|Merseburg 51.36 11.99|Thuringia 50.98 11.03|Brandenburg 52.41 12.53|Liubice 53.87 10.69|Schleswig 54.52 9.56|Starigard 54.29 10.88|Mecklenburg 53.84 11.46|Stettin 53.43 14.55|Wolin 53.84 14.62|Kolberg 54.18 15.58|Gdańsk 54.35 18.65|Lusatia 51.18 14.43|Besançon 47.24 6.02|Lyon 45.76 4.84|Vienne 45.52 4.87|Grenoble 45.19 5.72|Geneva 46.2 6.14|Arles 43.68 4.63|Marseille 43.3 5.37|Nice 43.7 7.27|Turin 45.07 7.69|Savoy 45.57 5.92|Aosta 45.74 7.32|Slupsk 54.46 17.03|Lebus 52.42 14.53
+|Milan 45.46 9.19|Pavia 45.19 9.16|Genoa 44.41 8.93|Padua 45.41 11.88|Ravenna 44.42 12.2|Bologna 44.49 11.34|Modena 44.65 10.93|Canossa 44.7 10.63|Parma 44.8 10.33|Mantua 45.16 10.79|Brescia 45.54 10.21|Asti 44.9 8.2|Ivrea 45.47 7.88|Florence 43.77 11.26|Lucca 43.84 10.5|Pisa 43.72 10.4|Siena 43.32 11.33|Perugia 43.11 12.39|Spoleto 42.73 12.74|Ancona 43.62 13.52|Viterbo 42.42 12.1|Gaeta 41.21 13.57|Capua 41.1 14.21|Naples 40.85 14.27|Amalfi 40.63 14.6|Salerno 40.68 14.77|Benevento 41.13 14.78|Melfi 40.99 15.65|Bari 41.12 16.87|Taranto 40.47 17.24|Otranto 40.15 18.49|Cosenza 39.3 16.25|Reggio 38.11 15.65|Mileto 38.61 16.07|Abruzzo 42.35 14.17|Molise 41.6 14.23|Siponto 41.6 15.9|Palermo 38.12 13.36|Messina 38.19 15.55|Catania 37.5 15.09|Syracuse 37.07 15.29|Castrogiovanni 37.57 14.28|Agrigento 37.31 13.58|Trapani 38.02 12.51|Cagliari 39.22 9.12|Torres 40.83 8.4|Arborea 39.9 8.59|Gallura 40.92 9.5|Corsica 41.92 8.74|Mariana 42.7 9.45|Malta 35.9 14.5|Istria 45.24 13.94|Friuli 46.06 13.24
+|León 42.6 -5.57|Oviedo 43.36 -5.85|Burgos 42.34 -3.7|Santiago 42.88 -8.54|Lugo 43.01 -7.56|Braga 41.55 -8.42|Porto 41.15 -8.61|Coimbra 40.2 -8.42|Zamora 41.5 -5.75|Salamanca 40.96 -5.66|Ávila 40.66 -4.7|Segovia 40.95 -4.12|Palencia 42.01 -4.53|Soria 41.76 -2.46|Álava 42.85 -2.67|Pamplona 42.81 -1.64|Nájera 42.42 -2.73|Jaca 42.57 -0.55|Huesca 42.14 -0.41|Ribagorza 42.4 0.5|Urgell 42.36 1.46|Girona 41.98 2.82|Barcelona 41.39 2.17|Tarragona 41.12 1.25|Tortosa 40.81 0.52|Lleida 41.62 0.62|Zaragoza 41.65 -0.88|Calatayud 41.35 -1.64|Albarracín 40.41 -1.44|Valencia 39.47 -0.38|Dénia 38.84 0.1|Mallorca 39.57 2.65|Murcia 37.99 -1.13|Almería 36.84 -2.46|Granada 37.18 -3.6|Málaga 36.72 -4.42|Jaén 37.77 -3.79|Seville 37.39 -5.98|Silves 37.19 -8.44|Badajoz 38.88 -6.97|Mérida 38.92 -6.34|Lisbon 38.72 -9.14|Santarém 39.24 -8.69|Évora 38.57 -7.91|Toledo 39.86 -4.02|Majrit 40.42 -3.7|Guadalajara 40.63 -3.17|Cuenca 40.07 -2.13|Calatrava 38.98 -3.83|Cádiz 36.53 -6.29|Algeciras 36.13 -5.45|Coria 39.98 -6.54|Medinaceli 41.17 -2.43|Cantabria 43.3 -4.0
+|Nidaros 63.43 10.4|Bergen 60.39 5.32|Oslo 59.91 10.75|Tønsberg 59.27 10.41|Stavanger 58.97 5.73|Hålogaland 67.28 14.4|Oppland 60.79 11.07|Møre 62.5 6.5|Finnmark 69.8 23.0|Trondelag 64.5 12.0|Roskilde 55.64 12.08|Lund 55.7 13.19|Ribe 55.33 8.76|Viborg 56.45 9.4|Aarhus 56.16 10.2|Odense 55.4 10.39|Aalborg 57.05 9.92|Halland 56.67 12.86|Blekinge 56.16 15.0|Uppsala 59.86 17.64|Sigtuna 59.62 17.72|Skara 58.39 13.44|Linköping 58.41 15.62|Kalmar 56.66 16.36|Gotland 57.64 18.29|Värmland 59.38 13.5|Dalarna 60.6 15.6|Hälsingland 61.7 17.0|Jämtland 63.18 14.64|Småland 56.88 14.81|Ångermanland 63.0 17.5|Västerbotten 64.8 20.0|Lappland 67.0 20.0|Turku 60.45 22.27|Tavastia 61.0 24.46|Savonia 62.0 27.5|Karelia 61.7 30.0|Ostrobothnia 63.1 21.6|Kvenland 65.0 25.5|Reval 59.44 24.75|Tartu 58.38 26.72|Saaremaa 58.4 22.5|Curonia 56.95 21.5|Riga 56.95 24.1|Semigallia 56.5 23.7|Samogitia 55.9 22.3|Aukštaitija 55.5 25.0|Kernavė 54.89 24.85|Truso 54.18 19.4|Sambia 54.8 20.3|Galindia 53.8 21.5|Yatvingia 54.1 23.2|Skálholt 64.13 -20.5|Þingvellir 64.15 -21.9|Hólar 65.7 -19.1|Austfirðir 65.0 -14.8
+|Kraków 50.06 19.94|Gniezno 52.53 17.6|Poznań 52.41 16.93|Płock 52.55 19.7|Wrocław 51.11 17.04|Sandomierz 50.68 21.75|Łęczyca 52.06 19.2|Kruszwica 52.67 18.33|Czersk 52.0 21.2|Lublin 51.25 22.57|Opole 50.67 17.93|Głogów 51.66 16.08|Prague 50.08 14.43|Olomouc 49.59 17.25|Brno 49.2 16.61|Znojmo 48.86 16.05|Plzeň 49.74 13.38|Litoměřice 50.53 14.13|Esztergom 47.79 18.74|Székesfehérvár 47.19 18.41|Pécs 46.07 18.23|Kalocsa 46.53 18.98|Csanád 46.25 20.15|Bihar 47.13 21.88|Eger 47.9 20.38|Nitra 48.31 18.09|Győr 47.69 17.63|Veszprém 47.09 17.91|Transylvania 46.07 23.58|Szolnok 47.17 20.18|Abaúj 48.7 21.3|Zagreb 45.81 15.98|Slavonia 45.33 17.68|Biograd 43.94 15.45|Knin 44.04 16.2|Split 43.51 16.44|Zadar 44.12 15.23|Hum 42.84 17.7|Ragusa 42.65 18.09|Duklja 42.07 19.51|Ras 43.15 20.43|Bosnia 44.0 18.0|Belgrade 44.82 20.46|Sirmium 44.97 19.61|Niš 43.32 21.9|Skopje 42.0 21.43|Ohrid 41.12 20.8|Dyrrachium 41.32 19.45|Sardica 42.7 23.32|Vidin 43.99 22.88|Preslav 43.15 26.82|Dorostolon 44.12 27.26|Varna 43.21 27.91|Philippopolis 42.14 24.75|Adrianople 41.68 26.56|Thessalonica 40.64 22.94|Larissa 39.64 22.42|Thebes 38.32 23.32|Athens 37.98 23.73|Corinth 37.94 22.93|Patras 38.25 21.73|Lakedaimon 37.07 22.43|Nikopolis 39.16 20.99|Corfu 39.62 19.92|Chandax 35.34 25.13|Rhodes 36.43 28.22|Cyprus 35.17 33.36|Nicaea 40.43 29.72|Nicomedia 40.77 29.92|Prousa 40.19 29.06|Smyrna 38.42 27.14|Ephesus 37.94 27.34|Attaleia 36.89 30.71|Iconium 37.87 32.48|Amorion 39.02 31.29|Ankyra 39.93 32.86|Kastamon 41.38 33.78|Sinope 42.03 35.15|Amaseia 40.65 35.83|Trebizond 41.0 39.72|Caesarea 38.72 35.49|Sebasteia 39.75 37.02|Melitene 38.35 38.31|Tarsus 36.92 34.89|Seleucia 36.38 33.93|Antioch 36.2 36.16|Edessa 37.16 38.79|Theodosiopolis 39.9 41.27|Manzikert 39.14 42.54|Cherson 44.61 33.52|Mesembria 42.66 27.73|Dristra 44.1 27.3|Abydos 40.2 26.4|Paphlagonia 41.5 32.5|Kibyrrhaiotai 37.0 29.0|Anatolikon 38.5 31.0|Charsianon 39.5 34.5
+|Ani 40.51 43.57|Kars 40.6 43.1|Van 38.5 43.38|Dvin 40.0 44.58|Lori 41.0 44.5|Tbilisi 41.72 44.79|Kutaisi 42.27 42.7|Kakheti 41.92 45.47|Tao 41.18 41.82|Abkhazia 43.0 41.0|Alania 43.7 44.6|Derbent 42.06 48.29|Shamakhi 40.63 48.64|Baku 40.4 49.87|Ganja 40.68 46.36|Mayyafariqin 38.13 41.0|Amid 37.91 40.24|Mosul 36.34 43.13|Raqqa 35.95 39.02|Aleppo 36.2 37.15|Hama 35.13 36.75|Homs 34.73 36.71|Tripoli 34.44 35.83|Tyre 33.27 35.2|Acre 32.93 35.08|Damascus 33.51 36.29|Jerusalem 31.78 35.22|Ascalon 31.67 34.57|Oultrejordain 31.18 35.7|Ayla 29.53 35.0|Palmyra 34.55 38.27|Rahba 35.02 40.45|Kufa 32.03 44.4|Basra 30.51 47.81|Wasit 32.18 46.3|Samarra 34.2 43.87|Jazira 36.4 41.9|Ahvaz 31.32 48.67|Shiraz 29.59 52.58|Darabgerd 28.75 54.55|Kerman 30.28 57.08|Bam 29.1 58.36|Hormuz 27.1 56.45|Rayy 35.59 51.43|Qazvin 36.27 50.0|Hamadan 34.8 48.51|Kermanshah 34.31 47.07|Tabriz 38.08 46.29|Ardabil 38.25 48.29|Maragheh 37.39 46.24|Gilan 37.28 49.58|Tabaristan 36.47 52.35|Gorgan 36.84 54.43|Nishapur 36.21 58.8|Tus 36.48 59.52|Merv 37.6 61.83|Herat 34.35 62.2|Balkh 36.76 66.9|Sistan 30.96 61.86|Yazd 31.9 54.37|Khwarazm 42.3 59.15|Bukhara 39.77 64.42|Samarkand 39.65 66.96|Termez 37.22 67.28|Khujand 40.28 69.62|Shash 41.3 69.24|Uzgend 40.77 73.3|Taraz 42.9 71.37|Balasagun 42.75 75.25|Kashgar 39.47 75.99|Khotan 37.11 79.93|Ghazni 33.55 68.42|Kabul 34.53 69.17|Bust 31.55 64.36|Kandahar 31.61 65.71|Ghur 34.4 64.9|Peshawar 34.01 71.58|Lahore 31.55 74.35|Multan 30.2 71.47|Mansura 25.88 68.78|Debal 24.75 67.92|Srinagar 34.08 74.8|Dhillika 28.61 77.21|Kannauj 27.05 79.92|Ajmer 26.45 74.64|Anahilapataka 23.85 72.12|Somnath 20.89 70.4|Bharuch 21.7 72.98|Dhar 22.6 75.3|Ujjain 23.18 75.78|Tripuri 23.17 79.95|Khajuraho 24.85 79.93|Gwalior 26.22 78.18|Varanasi 25.32 83.01|Pataliputra 25.6 85.14|Gauda 24.87 88.13|Tamralipta 22.3 87.92|Kamarupa 26.14 91.74|Kalinganagara 18.4 84.08|Odra 19.81 85.83|Vengi 17.0 81.8|Kalyani 17.87 76.95|Devagiri 19.94 75.21|Banavasi 14.53 75.02|Talakad 12.18 77.03|Kanchipuram 12.84 79.7|Gangaikondacholapuram 11.21 79.45|Thanjavur 10.79 79.14|Madurai 9.93 78.12|Venad 8.89 76.61|Calicut 11.25 75.78|Goa 15.49 73.83|Konkan 19.2 72.97|Polonnaruwa 7.94 81.0|Anuradhapura 8.31 80.4|Ruhuna 6.13 81.12|Nepala 27.7 85.32|Mithila 26.5 86.0|Vidisha 23.5 77.8|Mewar 24.6 73.7|Marwar 26.3 73.0|Kollam 8.89 76.61
+|Mecca 21.42 39.83|Medina 24.47 39.61|Sana'a 15.35 44.21|Aden 12.79 45.02|Zabid 14.2 43.32|Hadramawt 15.93 48.63|Sohar 24.35 56.71|Nizwa 22.93 57.53|al-Hasa 25.38 49.59|Yamama 24.2 47.3|Najran 17.5 44.1|Ha'il 27.5 41.7|Tabuk 28.4 36.6|Alexandria 31.2 29.92|Damietta 31.42 31.81|Fayyum 29.31 30.84|Asyut 27.18 31.18|Qus 25.91 32.76|Aswan 24.09 32.9|Aydhab 22.33 36.49|Dongola 18.22 30.74|Nobadia 21.0 30.8|Soba 15.5 32.7|Suakin 19.1 37.33|Aksum 14.13 38.72|Lalibela 12.03 39.04|Shewa 9.0 39.0|Zeila 11.35 43.47|Barqa 32.48 20.83|Tripoli of the West 32.89 13.19|Zawila 26.17 15.13|Ghadames 30.13 9.5|Mahdia 35.5 11.06|Kairouan 35.68 10.1|Tunis 36.8 10.18|Gabès 33.88 10.1|Constantine 36.36 6.61|Béjaïa 36.75 5.06|Qal'at Bani Hammad 35.82 4.79|Algiers 36.75 3.06|Tahert 35.37 1.32|Tlemcen 34.88 -1.32|Fez 34.03 -5.0|Ceuta 35.89 -5.32|Tangier 35.76 -5.83|Salé 34.04 -6.8|Marrakesh 31.63 -7.99|Sijilmasa 31.28 -4.27|Sous 30.47 -8.88|Ouargla 31.95 5.33|Awdaghust 17.43 -10.4|Azougui 20.6 -13.12|Koumbi Saleh 15.77 -8.0|Takrur 16.5 -14.5|Gao 16.27 -0.04|Djenné 13.9 -4.55|Tadmekka 18.75 1.17|Njimi 13.9 15.8|Kawar 18.5 13.0|Siwa 29.2 25.5
+|Chernigov 51.49 31.3|Pereyaslavl 50.07 31.45|Novgorod 58.52 31.27|Pskov 57.82 28.33|Polotsk 55.49 28.78|Minsk 53.9 27.57|Smolensk 54.78 32.05|Turov 52.07 27.73|Volodymyr 50.85 24.32|Halych 49.12 24.72|Przemyśl 49.78 22.77|Novgorod-Seversky 52.0 33.27|Kursk 51.73 36.19|Ryazan 54.63 39.74|Murom 55.58 42.05|Rostov 57.19 39.41|Suzdal 56.42 40.45|Yaroslavl 57.63 39.87|Beloozero 60.03 37.8|Ladoga 60.0 32.3|Vyatichi 55.75 37.6|Tmutarakan 45.22 36.7|Bolghar 54.98 49.03|Bilyar 54.98 50.38|Saqsin 46.35 48.04|Sarkel 47.7 42.6|Sharukan 49.9 36.4|Mordva 54.2 44.2|Permia 59.0 56.2|Bjarmaland 64.5 40.5|Vologda 59.2 39.9|Yugra 62.0 64.0|Bashkiria 53.5 56.0|Tver 56.86 35.9|Torzhok 57.04 34.96|Vitebsk 55.19 30.2|Berestye 52.1 23.7|Pinsk 52.11 26.1|Vladimir 56.13 40.41|Kostroma 57.77 40.93|Oleshye 46.6 32.6|Belaya Vezha 47.3 39.0`;
+
+const FEATURED = ['ENG', 'NRM', 'NOR', 'FRA', 'HRE', 'BYZ', 'SEL', 'FAT', 'CAS', 'APU', 'KIE', 'HUN', 'GEO', 'CHO', 'SCO', 'POL'];
+const PAPAL_NAMES = { Gregory: 6, Victor: 2, Urban: 1, Paschal: 1, Gelasius: 1, Callixtus: 1, Honorius: 1, Innocent: 1, Celestine: 1, Lucius: 1, Eugene: 2, Anastasius: 3, Adrian: 2, Clement: 2, Leo: 9, Benedict: 9, Stephen: 9, John: 19, Alexander: 2 };
 
 // ============================================================================
 //  World generation: parchment textures + procedural provinces on real land
@@ -784,7 +1053,7 @@ function buildProvinces(mask) {
   const W = GRID.w, H = GRID.h, ppd = GRID.ppd;
   const R = PROV_REGION;
   // 1. seeds on a fibonacci sphere, density by terrain
-  const N = 11000, seeds = [];
+  const N = 24000, seeds = [];
   const golden = Math.PI * (3 - Math.sqrt(5));
   srand(4242);
   for (let i = 0; i < N; i++) {
@@ -797,7 +1066,7 @@ function buildProvinces(mask) {
     const t = terrainAt(lat, lon);
     const keep = { desert: 0.32, steppe: 0.45, taiga: 0.45, tundra: 0.28, mountains: 0.75, jungle: 0.7 }[t] ?? 1;
     // Europe/Med a bit denser, far east sparser
-    const euro = lon < 45 && lat > 30 ? 1 : 0.7;
+    const euro = lon < 32 && lat > 35 ? 1 : lon < 50 && lat > 28 ? 0.7 : 0.38;
     if (rand() > keep * euro) continue;
     seeds.push({ lat, lon });
   }
@@ -931,7 +1200,7 @@ function provAtLatLon(lat, lon) {
 
 const G = {
   t: 0, chars: [], dyns: [], wars: [], truce: new Map(), player: -1, playerDyn: -1,
-  log: [], dirty: true, realm: null, realms: new Map(), nextWar: 1, over: false, started: false,
+  log: [], reps: [], dirty: true, realm: null, realms: new Map(), nextWar: 1, over: false, started: false,
   eventCooldown: 3, pendingEvents: [],
 };
 const P = () => WORLD.provinces;
@@ -942,10 +1211,10 @@ const monthOf = t => ((t % 12) + 12) % 12;
 const dateStr = t => `${GAME.MONTHS[monthOf(t)]} ${yearOf(t)}`;
 
 // ---------------------------------------------------------------- dynasties
-function newDynasty(culture) {
+function newDynasty(culture, fixed) {
   const used = new Set(G.dyns.map(d => d.base));
-  let base, g = 0; do { base = placeName(culture); } while (used.has(base) && g++ < 40);
-  const d = { id: G.dyns.length, base, culture, name: (DYN_PREFIX[culture] ?? '') + base, prestige: 0, coa: makeCoa() };
+  let base = fixed, g = 0; if (!base) do { base = placeName(culture); } while (used.has(base) && g++ < 40);
+  const d = { id: G.dyns.length, base, culture, name: fixed || (DYN_PREFIX[culture] ?? '') + base, prestige: 0, coa: makeCoa() };
   G.dyns.push(d); return d.id;
 }
 function makeCoa() {
@@ -995,10 +1264,11 @@ function fullName(c) {
 }
 function titleOf(c) {
   if (c.tier < 0 || !c.title) return c.female ? 'Lady' : 'Lord';
+  if (c.rank) return c.rank[c.female ? 1 : 0];
   return TIERS[c.tier].ruler[c.female ? 1 : 0];
 }
 function styledName(c) { return c.tier >= 0 ? `${titleOf(c)} ${c.name}` : c.name; }
-function realmTitle(c) { return c.tier >= 0 ? `${TIERS[c.tier].name} of ${c.title}` : 'Unlanded'; }
+function realmTitle(c) { return c.tier >= 0 ? (c.realmName || `${TIERS[c.tier].name} of ${c.title}`) : 'Unlanded'; }
 
 function comeOfAge(c, init) {
   if (c.adultDone) return; c.adultDone = true;
@@ -1050,7 +1320,11 @@ function onLandless(o) {
   for (const v of vs) v.liege = o.liege;
   if (o.liege >= 0) o.host = o.liege;
   o.tier = -1; o.liege = -1; o.capital = -1;
-  if (o.id === G.player) endGame(`${fullName(o)} has lost every last county. Landless, House ${G.dyns[o.dyn]?.name || ''} fades from the chronicles.`);
+  if (o.id === G.player) {
+    const kin = G.playerDyn >= 0 && G.chars.filter(x => alive(x) && isRuler(x) && x.dyn === G.playerDyn && x.id !== o.id).sort((a, b) => topOf(b).tier - topOf(a).tier || b.holdings.length - a.holdings.length)[0];
+    if (kin) { G.player = kin.id; addLog(`${fullName(o)} has lost every county. House ${G.dyns[o.dyn].name} endures through ${fullName(kin)}, whom you now play.`, [kin.id], 'bad', true); }
+    else endGame(`${fullName(o)} has lost every last county. Landless, House ${G.dyns[o.dyn]?.name || ''} fades from the chronicles.`);
+  }
 }
 function makeRuler(c, provs, tier, liege) {
   for (const p of provs) setHolder(p, c.id);
@@ -1066,7 +1340,7 @@ const isRuler = c => alive(c) && c.holdings.length > 0;
 const independent = c => isRuler(c) && c.liege < 0;
 
 function refreshRealms() {
-  G.realms = new Map();
+  G.realms = new Map(); G.levyMax = new Map();
   const prov = P();
   G.realmOf = new Int32Array(prov.length).fill(-1);
   for (const p of prov) {
@@ -1075,15 +1349,20 @@ function refreshRealms() {
     G.realmOf[p.id] = t.id;
     if (!G.realms.has(t.id)) G.realms.set(t.id, { id: t.id, provs: [], levyMax: 0, income: 0 });
     const R = G.realms.get(t.id); R.provs.push(p.id);
-    R.levyMax += Math.round(p.dev * 55 * (p.holder === t.id ? 1 : 0.6));
+    let h = C(p.holder), g = 0; G.levyMax.set(h.id, (G.levyMax.get(h.id) || 0) + p.dev * 55 * (h.gov === 'republic' ? 1.8 : 1)); // republics hire mercenaries
+    while (h.liege >= 0 && g++ < 10) { h = C(h.liege); G.levyMax.set(h.id, (G.levyMax.get(h.id) || 0) + p.dev * 33); }
   }
+  for (const [id, R] of G.realms) R.levyMax = Math.round(G.levyMax.get(id) || 0);
   G.vassalsOf = new Map();
   for (const c of G.chars) if (isRuler(c) && c.liege >= 0) { if (!G.vassalsOf.has(c.liege)) G.vassalsOf.set(c.liege, []); G.vassalsOf.get(c.liege).push(c.id); }
   for (const [id, R] of G.realms) {
     let la = 0, lo = 0; for (const p of R.provs) { la += prov[p].lat; lo += prov[p].lon; }
     la /= R.provs.length; lo /= R.provs.length;
     let best = R.provs[0], bd = 1e9; for (const p of R.provs) { const d = (prov[p].lat - la) ** 2 + (prov[p].lon - lo) ** 2; if (d < bd) { bd = d; best = p; } }
-    R.labelLat = (la + prov[best].lat) / 2; R.labelLon = (lo + prov[best].lon) / 2;
+    // label on the realm's own land: the most 'interior' province near the centroid
+    let bestI = best, bs = -1e9;
+    for (const p of R.provs) { const inner = prov[p].neighbors.filter(n => G.realmOf[n] === id).length; const d = Math.hypot(prov[p].lat - la, (prov[p].lon - lo) * Math.cos(la * Math.PI / 180)); const sc = inner * 1.5 - d; if (sc > bs) { bs = sc; bestI = p; } }
+    R.labelLat = prov[bestI].lat; R.labelLon = prov[bestI].lon;
     const c = C(id); if (!c.color) c.color = freshColor();
     c.levy = Math.min(c.levy, R.levyMax);
   }
@@ -1092,6 +1371,7 @@ function refreshRealms() {
 }
 const vassalsOf = c => (G.vassalsOf.get(c.id) || []).map(C);
 const realmOfChar = c => G.realms.get(topOf(c).id);
+const levyMaxOf = c => Math.round(G.levyMax.get(c.id) || 0);
 function demesneLimit(c) { return 2 + Math.floor(stat(c, 'stw') / 4) + (c.tier >= 2 ? 1 : 0); }
 function realmAdjacent(aTop, bTop) {
   const A = G.realms.get(aTop), set = new Set(); if (!A) return false;
@@ -1147,7 +1427,7 @@ function addLog(text, chars = [], kind = 'info', toast = false) {
 }
 const playerChar = () => C(G.player);
 const playerTop = () => topOf(playerChar());
-const involvesPlayer = ids => ids.some(id => { const c = C(id); return c && (topOf(c).id === playerTop().id || c.host === G.player || c.dyn === G.playerDyn); });
+const involvesPlayer = ids => G.player >= 0 && ids.some(id => { const c = C(id); return c && (topOf(c).id === playerTop().id || c.host === G.player || (G.playerDyn >= 0 && c.dyn === G.playerDyn)); });
 
 // ---------------------------------------------------------------- setup
 function initGame(seed) {
@@ -1258,7 +1538,7 @@ function marry(a, b, silent) {
   if (!silent && (involvesPlayer([a.id, b.id]))) addLog(`${fullName(a)} has married ${fullName(b)}.`, [a.id, b.id], 'family', true);
 }
 function canMarry(a, b) {
-  return alive(a) && alive(b) && a.spouse == null && b.spouse == null && a.female !== b.female && age(a) >= 16 && age(b) >= 16 && !isClose(a, b) && a.id !== b.id && !(a.dyn >= 0 && a.dyn === b.dyn && (a.father === b.father && a.father != null));
+  return !a.celibate && !b.celibate && alive(a) && alive(b) && a.spouse == null && b.spouse == null && a.female !== b.female && age(a) >= 16 && age(b) >= 16 && !isClose(a, b) && a.id !== b.id && !(a.dyn >= 0 && a.dyn === b.dyn && (a.father === b.father && a.father != null));
 }
 function hostOf(c) { return c.host >= 0 && alive(C(c.host)) ? C(c.host) : c; }
 function marriageAcceptance(proposer, mine, theirs) {
@@ -1307,11 +1587,12 @@ function tick() {
   // AI
   for (const [id] of G.realms) { const c = C(id); if ((id + G.t) % 3 === 0 && c.id !== G.player) aiRuler(c); }
   for (const c of alives) if (alive(c) && isRuler(c) && c.liege >= 0 && (c.id + G.t) % 6 === 0 && c.id !== G.player) aiVassal(c);
-  if (G.t % 12 === 0) { aiMarriages(); fadeObscure(); }
+  for (const rep of G.reps) if (rep.next != null && now() >= rep.next && alive(C(rep.holder))) holdElection(rep, 'term');
+  if (G.t % 12 === 0) { aiMarriages(); fadeObscure(); aiCampaigns(); }
   if (G.t % 24 === 0) for (const c of G.chars) if (c.opm.length) c.opm = c.opm.filter(m => m.until > now());
   if (G.dirty) refreshRealms();
   // levy regen
-  for (const [id, R] of G.realms) { const c = C(id); if (!atWar(id)) c.levy = Math.min(R.levyMax, c.levy + R.levyMax * 0.05); else c.levy = Math.min(R.levyMax, c.levy + R.levyMax * 0.012); }
+  for (const [id, mx] of G.levyMax) { const c = C(id); if (!alive(c)) continue; c.levy = Math.min(mx, c.levy + mx * (atWar(id) ? 0.012 : 0.05)); }
   playerEvents();
   if (yearOf(G.t) >= 1453) endGame('The age has ended.');
 }
@@ -1322,12 +1603,14 @@ function income(c) {
   sorted.forEach((d, i) => g += d * 0.1 * (i >= sorted.length - over ? 0.4 : 1));
   g *= 1 + stat(c, 'stw') * 0.035;
   if (has(c, 'greedy')) g *= 1.15; if (has(c, 'generous')) g *= 0.9;
+  if (c.gov === 'republic') g *= 1.6; // trade
   return g;
 }
 function economy(c) {
   let g = income(c);
   if (c.liege >= 0) { const tax = g * 0.2; g -= tax; C(c.liege).gold += tax; }
   if (c.liege < 0 && atWar(c.id)) g -= c.levy * 0.0012;
+  if (c.mercs) g -= c.mercs * 0.003;
   c.gold += g;
   c.prestige += (c.tier >= 0 ? TIERS[c.tier].prestige : 0) * (c.liege < 0 ? 1 : 0.5) + stat(c, 'dip') * 0.03;
   c.piety += 0.25 + stat(c, 'lrn') * 0.03 + (has(c, 'zealous') ? 0.5 : 0) - (has(c, 'cynical') ? 0.2 : 0);
@@ -1390,6 +1673,7 @@ function heirsOf(c) {
   return [];
 }
 function succession(c) {
+  if (c.rep != null && G.reps[c.rep]) { const w = holdElection(G.reps[c.rep], 'death'); G.succHeir = w ? w.id : -1; return; }
   const heirs = heirsOf(c);
   let primary = heirs[0];
   const wasPlayer = c.id === G.player;
@@ -1411,7 +1695,7 @@ function succession(c) {
   const oldTier = c.tier, oldTitle = c.title, oldColor = c.color;
   for (const p of keep) setHolder(p, primary.id);
   if (!wasIndependentHeir || primary.tier < oldTier) {
-    if (primary.tier <= oldTier) { primary.title = oldTitle; primary.capital = cap; }
+    if (primary.tier <= oldTier) { primary.title = oldTitle; primary.capital = cap; primary.realmName = c.realmName; primary.rank = c.rank; primary.gov = c.gov; }
     primary.tier = Math.max(primary.tier, oldTier);
     if (!wasIndependentHeir) primary.liege = c.liege === primary.id ? -1 : c.liege;
   }
@@ -1420,12 +1704,12 @@ function succession(c) {
   primary.gold += Math.max(0, c.gold); primary.prestige += c.prestige * 0.5; primary.piety += c.piety * 0.3;
   primary.levy = Math.max(primary.levy, c.levy);
   primary.claims.push(...c.claims.filter(p => !primary.claims.includes(p)));
+  primary.titleClaims = [...new Set([...(primary.titleClaims || []), ...(c.titleClaims || [])])].filter(t => t !== primary.title);
   rest.forEach((p, i) => { const h = others[i % others.length]; setHolder(p, h.id); h.liege = primary.id; h.host = h.id; if (h.tier < 0) h.tier = 0; h.title = P()[h.capital].name; });
   for (const o of others) if (o.holdings.length >= 4) o.tier = 1; else o.tier = Math.max(0, Math.min(o.tier, 0));
   for (const v of vass) if (alive(v) && v.id !== primary.id) v.liege = primary.id;
   // wars pass to heir
-  for (const w of G.wars) { if (w.att === c.id) w.att = topOf(primary).id; if (w.def === c.id) w.def = topOf(primary).id; w.attAllies = w.attAllies.map(x => x === c.id ? primary.id : x); w.defAllies = w.defAllies.map(x => x === c.id ? primary.id : x); }
-  for (const w of G.wars.slice()) if (w.att === w.def) endWar(w, 'white', 'The war ended with the death of its leader.');
+  replaceInWars(c.id, primary.id);
   // independence wars: if heir is the liege now, fine
   if (others.length && (wasPlayer || involvesPlayer([primary.id]))) addLog(`The realm of ${c.name} was partitioned among ${others.length + 1} heirs.`, [primary.id, ...others.map(o => o.id)], 'bad', wasPlayer);
   if (wasPlayer) {
@@ -1444,6 +1728,10 @@ function succession(c) {
   G.dirty = true;
 }
 
+function replaceInWars(oldId, newId) {
+  for (const w of G.wars) { if (w.att === oldId) w.att = newId; if (w.def === oldId) w.def = newId; w.attAllies = w.attAllies.map(x => x === oldId ? newId : x); w.defAllies = w.defAllies.map(x => x === oldId ? newId : x); }
+  for (const w of G.wars.slice()) if (w.att === w.def || sideOf(w, w.att) === sideOf(w, w.def) && w.attAllies.includes(w.def)) endWar(w, 'white', 'The war ended with the death of its leader.');
+}
 function endGame(msg) { G.over = true; if (typeof onGameOver === 'function') onGameOver(msg); }
 
 // ---------------------------------------------------------------- claims & schemes
@@ -1497,15 +1785,18 @@ function sideOf(w, id) { if (w.att === id || w.attAllies.includes(id)) return 'a
 const truceKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
 const hasTruce = (a, b) => (G.truce.get(truceKey(a, b)) || -1) > now();
 
-function availableCBs(a, b) { // a,b: top lieges (or a vassal for independence)
+function availableCBs(a, b) { // a,b: top lieges (or a vassal for independence / throne claims)
   const out = [];
   if (a.id === b.id) return out;
-  if (a.liege >= 0) { // vassal: independence only vs own liege
+  if ((a.titleClaims || []).includes(b.title) && independent(b) && topOf(a).id !== b.id && !hasTruce(topOf(a).id, b.id))
+    out.push({ type: 'throne', name: `Claim the Throne of ${b.title}`, targets: [b.capital, ...b.holdings.filter(p => p !== b.capital).sort((x, y) => P()[y].dev - P()[x].dev).slice(0, 2)], cost: {} });
+  if (a.liege >= 0) { // vassal: independence vs own liege (plus throne claims above)
     if (topOf(a).id === b.id) out.push({ type: 'independence', name: 'Independence War', targets: a.holdings.slice(), cost: {} });
     return out;
   }
   if (b.liege >= 0) return out;
   if (hasTruce(a.id, b.id)) return out;
+  if (b.gov === 'theocracy' && FAITHS[a.faith].family === FAITHS[b.faith].family) return out; // none dare attack the Holy See
   const R = G.realms.get(b.id); if (!R) return out;
   const claims = a.claims.filter(p => G.realmOf[p] === b.id);
   if (claims.length) out.push({ type: 'claim', name: `Press Claim on ${P()[claims[0]].name}${claims.length > 1 ? ` (+${claims.length - 1})` : ''}`, targets: claims.slice(0, 3), cost: {} });
@@ -1532,6 +1823,7 @@ function declareWar(a, b, cb) {
     for (const al of alliesOf(defTop)) if (!atWar(al.id) && al.id !== a.id && !w.attAllies.includes(al.id) && op(al, defTop) > -10 && chance(0.8)) w.defAllies.push(al.id);
   }
   G.wars.push(w);
+  for (const [id, share] of [[w.def, 0.7], [w.att, 0.35]]) { const c = C(id); if (c.id !== G.player && c.gold > 80) hireMercs(c, c.gold * share * (c.gov === 'republic' ? 1.2 : 1)); }
   const msg = `${fullName(a)} has declared war on ${fullName(defTop)}: ${cb.name}.`;
   const pl = [w.att, w.def, ...w.attAllies, ...w.defAllies].includes(playerTop().id);
   const near = pl || realmAdjacent(playerTop().id, a.id) || realmAdjacent(playerTop().id, defTop.id);
@@ -1543,16 +1835,19 @@ function declareWar(a, b, cb) {
 }
 function sideStrength(w, side) {
   const ids = side === 'att' ? [w.att, ...w.attAllies] : [w.def, ...w.defAllies];
-  let s = 0; for (const id of ids) { const c = C(id); if (!alive(c)) continue; s += c.levy * (id === (side === 'att' ? w.att : w.def) ? 1 : 0.5); }
+  let s = 0; for (const id of ids) { const c = C(id); if (!alive(c)) continue; s += (c.levy + (c.mercs || 0)) * (id === (side === 'att' ? w.att : w.def) ? 1 : 0.5); }
+  if (w.cb === 'throne' && side === 'att') s *= 1.5; // adventurers flock to a claimant's banner
   return s;
 }
-function sideProvs(w, side) { const ids = new Set(side === 'att' ? [w.att, ...w.attAllies] : [w.def, ...w.defAllies]); const out = []; P().forEach(p => { if (p.holder >= 0 && ids.has(topOf(C(p.holder)).id)) out.push(p.id); }); if (w.cb === 'independence' && side === 'att') { const own = new Set([w.att, ...w.attAllies]); P().forEach(p => { if (p.holder >= 0 && (own.has(p.holder) || own.has(C(p.holder).liege))) out.push(p.id); }); } return [...new Set(out)]; }
+function underAny(h, ids) { let g = 0; while (h && g++ < 12) { if (ids.has(h.id)) return true; h = h.liege >= 0 ? C(h.liege) : null; } return false; }
+function sideProvs(w, side) { return P().filter(p => provSide(w, p.id) === side).map(p => p.id); }
 function attSideIds(w) { return [w.att, ...w.attAllies]; }
 function provSide(w, pid) {
   const p = P()[pid]; if (p.holder < 0) return null;
   const h = C(p.holder);
-  if (w.cb === 'independence') { const rebels = new Set([w.att, ...w.attAllies]); if (rebels.has(h.id) || rebels.has(h.liege)) return 'att'; if (topOf(h).id === w.def) return 'def'; return null; }
-  return sideOf(w, topOf(h).id);
+  if (underAny(h, new Set([w.att, ...w.attAllies]))) return 'att';
+  if (underAny(h, new Set([w.def, ...w.defAllies]))) return 'def';
+  return null;
 }
 function warTick(w) {
   const A = C(w.att), D = C(w.def);
@@ -1567,8 +1862,8 @@ function warTick(w) {
     const ratio = Math.max(pa, pd) / Math.max(1, Math.min(pa, pd));
     const lossL = clamp(0.22 + 0.12 * ratio, 0.2, 0.6), lossW = 0.06 + rand() * 0.08;
     const killed = { att: 0, def: 0 };
-    for (const id of win === 'att' ? attSideIds(w) : [w.def, ...w.defAllies]) { const c = C(id); killed[win] += c.levy * lossW; c.levy *= 1 - lossW; }
-    for (const id of lose === 'att' ? attSideIds(w) : [w.def, ...w.defAllies]) { const c = C(id); killed[lose] += c.levy * lossL; c.levy *= 1 - lossL; }
+    for (const id of win === 'att' ? attSideIds(w) : [w.def, ...w.defAllies]) { const c = C(id); killed[win] += (c.levy + (c.mercs || 0)) * lossW; c.levy *= 1 - lossW; c.mercs = (c.mercs || 0) * (1 - lossW); }
+    for (const id of lose === 'att' ? attSideIds(w) : [w.def, ...w.defAllies]) { const c = C(id); killed[lose] += (c.levy + (c.mercs || 0)) * lossL; c.levy *= 1 - lossL; c.mercs = (c.mercs || 0) * (1 - lossL); }
     const pts = clamp(Math.round(10 + 8 * ratio), 10, 35);
     w.battle = clamp(w.battle + (win === 'att' ? pts : -pts), -60, 60);
     const fronts = sideProvs(w, lose);
@@ -1596,7 +1891,8 @@ function warTick(w) {
     }
     if (!cands.length) continue;
     const target = P()[cands[0]];
-    const months = (2 + target.dev / 3) * TERRAIN[target.terrain].def;
+    const hd = target.holder >= 0 ? C(target.holder) : null;
+    const months = (2 + target.dev / 3) * TERRAIN[target.terrain].def * (hd && hd.capital === target.id && (hd.gov === 'republic' || hd.gov === 'theocracy') ? 2 : 1);
     target.siege += clamp(mine / Math.max(1, theirs + 200), 0.3, 2) / months;
     if (target.siege >= 1) {
       target.siege = 0; target.occupier = lead(side).id;
@@ -1638,14 +1934,31 @@ function warTick(w) {
   }
   if (dur > 72) endWar(w, 'white', 'Exhausted, both sides agreed to a white peace.');
 }
+function usurp(a, b) {
+  const keep = { title: b.title, realmName: b.realmName, rank: b.rank, tier: b.tier, color: b.color, gov: b.gov, cap: b.capital };
+  for (const v of G.chars) if (alive(v) && v.liege === b.id && v.id !== a.id) v.liege = a.id;
+  const wasPlayerB = b.id === G.player;
+  if (a.liege >= 0) a.liege = -1;
+  if (wasPlayerB && b.dyn !== a.dyn) { /* onLandless decides the player's fate */ }
+  for (const p of b.holdings.slice()) setHolder(p, a.id);
+  Object.assign(a, { title: keep.title, realmName: keep.realmName, rank: keep.rank, tier: Math.max(a.tier, keep.tier), color: keep.color, gov: keep.gov || 'monarchy', capital: keep.cap });
+  a.titleClaims = (a.titleClaims || []).filter(t => t !== keep.title);
+  if (alive(b)) b.titleClaims = [...new Set([...(b.titleClaims || []), keep.title])];
+  for (const x of G.chars) if (alive(x) && x.liege < 0 && x.id !== a.id && (x.titleClaims || []).includes(keep.title)) { /* rival claimants keep their claims */ }
+  G.dirty = true;
+}
+function mercRate(c) { return c.gov === 'republic' ? 9 : 5; } // men per gold
+function hireMercs(c, gold) { gold = Math.max(0, Math.min(gold, c.gold)); c.gold -= gold; c.mercs = (c.mercs || 0) + gold * mercRate(c); return Math.round(gold * mercRate(c)); }
 function endWar(w, result, note) {
   G.wars = G.wars.filter(x => x !== w);
+  for (const id of [w.att, w.def, ...w.attAllies, ...w.defAllies]) { const c = C(id); if (c && !atWar(id)) c.mercs = 0; }
   const A = C(w.att), D = C(w.def);
   for (const p of P()) if (p.occupier >= 0 && [w.att, w.def, ...w.attAllies, ...w.defAllies].includes(p.occupier)) { p.occupier = -1; p.siege = 0; }
   for (const p of P()) p.siege = 0;
   let text;
   if (result === 'att') {
-    if (w.cb === 'independence') { A.liege = -1; A.color = freshColor(); for (const al of w.attAllies) if (alive(C(al))) { C(al).liege = -1; C(al).color = freshColor(); } text = `${fullName(A)} has won independence from ${fullName(D)}!`; }
+    if (w.cb === 'throne') { usurp(A, D); text = `${fullName(A)} has seized the throne of ${A.title}!`; }
+    else if (w.cb === 'independence') { A.liege = -1; A.color = freshColor(); for (const al of w.attAllies) if (alive(C(al))) { C(al).liege = -1; C(al).color = freshColor(); } text = `${fullName(A)} has won independence from ${fullName(D)}!`; }
     else { for (const p of w.targets) if (alive(A) && provSide(w, p) === 'def') setHolder(p, A.id); text = `${fullName(A)} won the ${w.name} against ${fullName(D)}.`; }
     A.prestige += 100; D.prestige -= 50; addOpm(D, A, -30, 'Defeated me in war', 120);
   } else if (result === 'def') {
@@ -1668,7 +1981,7 @@ function canProclaim(c) {
 function proclaim(c) {
   const p = canProclaim(c); if (!p || !p.ok) return false;
   c.gold -= p.T.cost.gold; c.prestige -= p.T.cost.prestige; c.tier = p.tier;
-  if (p.tier >= 2) c.title = G.dyns[c.dyn] ? (chance(0.5) ? P()[c.capital].name : G.dyns[c.dyn].base) : c.title;
+  c.realmName = null; c.rank = null;
   addLog(`${fullName(c)} has proclaimed the ${TIERS[c.tier].name} of ${c.title}!`, [c.id], 'good', c.id === G.player || realmAdjacent(playerTop().id, c.id));
   G.dirty = true; return true;
 }
@@ -1685,9 +1998,20 @@ function aggression(c) {
   return Math.max(0.1, a);
 }
 function allyStrength(t) { return alliesOf(t).reduce((s, a) => s + a.levy * 0.5, 0); }
+function aiThrone(c) {
+  if (atWar(c.id) || !(c.titleClaims || []).length || !chance(0.05 * aggression(c))) return false;
+  for (const t of c.titleClaims) {
+    const b = [...G.realms.keys()].map(C).find(x => x.title === t && independent(x)); if (!b || b.id === topOf(c).id || b.id === G.player && G.t < 6) continue;
+    const cb = availableCBs(c, b).find(x => x.type === 'throne'); if (!cb) continue;
+    const mine = (c.levy + (c.liege < 0 ? allyStrength(c) : 0)) * 1.5, theirs = b.levy + allyStrength(b);
+    if (mine > theirs * (has(c, 'ambitious') ? 0.7 : 1.0)) { declareWar(c, b, cb); return true; }
+  }
+  return false;
+}
 function aiRuler(c) {
   if (!alive(c) || !independent(c)) return;
   const R = G.realms.get(c.id); if (!R) return;
+  if (aiThrone(c)) return;
   // titles
   const pr = canProclaim(c); if (pr && pr.ok && chance(0.5)) { proclaim(c); return; }
   // grant extra land to family/new nobles to respect demesne limit
@@ -1713,7 +2037,7 @@ function aiRuler(c) {
   }
   // fabricate claims
   if (!c.claimJob && chance(0.03 * aggression(c))) {
-    const nb = neighborsOfRealm(c.id); if (nb.length) { const b = borderProvs(c.id, pick(nb)); if (b.length && c.gold > 60) startClaim(c, pick(b)); }
+    const nb = neighborsOfRealm(c.id).filter(x => !(C(x).gov === 'theocracy' && FAITHS[C(x).faith].family === FAITHS[c.faith].family)); if (nb.length) { const b = borderProvs(c.id, pick(nb)); if (b.length && c.gold > 60) startClaim(c, pick(b)); }
   }
   // settle free lands
   const free = freeNeighbors(c.id);
@@ -1736,15 +2060,14 @@ function settle(c, p) {
 }
 function aiVassal(v) {
   if (!alive(v) || v.liege < 0) return;
+  if (aiThrone(v)) return;
   const l = C(v.liege);
   const t = topOf(v);
   if (atWar(v.id) || atWar(t.id) && chance(0.7)) return;
   const o = op(v, l);
   if (o < -30) {
     const R = G.realms.get(t.id);
-    let my = v.levy || 0; const myProvs = P().filter(p => p.holder === v.id || (p.holder >= 0 && C(p.holder).liege === v.id));
-    my = myProvs.reduce((s, p) => s + p.dev * 55, 0);
-    v.levy = my;
+    const my = v.levy || 0;
     if (my > (t.levy || 1) * 0.35 && chance(0.12 * aggression(v))) {
       const cb = availableCBs(v, t).find(x => x.type === 'independence');
       if (cb) {
@@ -1756,7 +2079,7 @@ function aiVassal(v) {
 }
 function aiMarriages() {
   const singles = G.chars.filter(c => alive(c) && c.spouse == null && age(c) >= 16 && age(c) <= 45 && (c.host >= 0 || isRuler(c)) && c.id !== G.player);
-  const byFam = { dawn: [], star: [], old: [], wheel: [] };
+  const byFam = { christian: [], islam: [], pagan: [], dharmic: [] };
   for (const s of singles) byFam[FAITHS[s.faith].family].push(s);
   shuffle(singles);
   for (const s of singles) {
@@ -1780,8 +2103,9 @@ function aiMarriages() {
 }
 
 function fadeObscure() {
+  const repDyns = new Set(G.reps.flatMap(r => r.fams));
   for (const c of G.chars) {
-    if (!alive(c) || isRuler(c) || age(c) < 18 || c.dyn === G.playerDyn || c.host === G.player) continue;
+    if (!alive(c) || isRuler(c) || age(c) < 18 || c.celibate || (c.dyn >= 0 && (c.dyn === G.playerDyn || repDyns.has(c.dyn))) || c.host === G.player) continue;
     const near = [...parents(c), ...siblings(c), ...kids(c)]; if (c.spouse != null) near.push(C(c.spouse));
     if (near.some(x => isRuler(x))) continue;
     if (chance(0.3)) { c.died = now(); c.deathCause = 'obscurity'; if (c.spouse != null && C(c.spouse).spouse === c.id) C(c.spouse).spouse = null; }
@@ -1852,6 +2176,270 @@ const EVENTS = [
   { title: 'A Child\'s Mischief', icon: '☺', cond: pc => kids(pc).some(k => alive(k) && age(k) >= 5 && age(k) < 14), setup: pc => ({ k: kids(pc).find(k => alive(k) && age(k) >= 5 && age(k) < 14) }), text: (pc, x) => `${x.k.name} has been caught releasing your prized falcons "so they can be free".`,
     options: (pc, x) => [ { label: 'Laugh it off', fx: '+10 opinion from child', run: () => { addOpm(x.k, pc, 10, 'Indulgent parent', 120); return 'Your child adores you.'; } }, { label: 'Discipline them', fx: 'Child gains a stat', run: () => { x.k.base[pick(['dip', 'mar', 'stw', 'int', 'lrn'])]++; return `${x.k.name} grows more disciplined.`; } } ] },
 ];
+
+// ============================================================================
+//  Historical setup (1066) and republican / papal elections
+// ============================================================================
+'use strict';
+
+const bornMonth = y => Math.min(-1, (y - GAME.START_YEAR) * 12 + rint(0, 11));
+const dynByName = new Map();
+function getDyn(name, culture) {
+  if (!name) return -1;
+  if (!dynByName.has(name)) dynByName.set(name, newDynasty(culture, name));
+  return dynByName.get(name);
+}
+function roman(n) { const m = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let s = ''; for (const [v, r] of m) while (n >= v) { s += r; n -= v; } return s; }
+
+// ---------------------------------------------------------------- place names
+function applyPlaceNames() {
+  const prov = P(); const named = new Set();
+  for (const line of REAL_PLACES.split('|')) {
+    const parts = line.trim().split(' '); if (parts.length < 3) continue;
+    const lon = +parts.pop(), lat = +parts.pop(), name = parts.join(' ');
+    let pid = provAtLatLon(lat, lon);
+    if (pid < 0) { let bd = 1.6; for (const p of prov) { const d = dist(p, { lat, lon }); if (d < bd) { bd = d; pid = p.id; } } }
+    if (pid >= 0 && !named.has(pid)) { prov[pid].name = name; named.add(pid); }
+  }
+}
+
+// ---------------------------------------------------------------- scenario
+function initHistory(seed) {
+  srand(seed);
+  applyPlaceNames();
+  const prov = P();
+  const assign = new Int32Array(prov.length).fill(-1);
+  const H = HIST_REALMS;
+  const claim = (lat, lon, ri, radius) => {
+    let pid = provAtLatLon(lat, lon);
+    if (pid >= 0 && assign[pid] < 0) { assign[pid] = ri; return pid; }
+    if (radius) { let best = -1, bd = radius; for (const p of prov) if (assign[p.id] < 0) { const d = dist(p, { lat, lon }); if (d < bd) { bd = d; best = p.id; } } if (best >= 0) { assign[best] = ri; return best; } }
+    return -1;
+  };
+  H.forEach((R, ri) => { R._cap = claim(R.cap[0], R.cap[1], ri, 2.6); });
+  H.forEach((R, ri) => { for (const q of R.pts) claim(q[0], q[1], ri, 0); });
+  const seeds = []; H.forEach((R, ri) => { if (R._cap >= 0) for (const q of [R.cap, ...R.pts]) seeds.push({ lat: q[0], lon: q[1], ri }); });
+  for (const p of prov) {
+    if (assign[p.id] >= 0) continue;
+    let best = -1, bd = 3.0; for (const s of seeds) { const d = dist(p, s); if (d < bd) { bd = d; best = s.ri; } }
+    if (best >= 0) assign[p.id] = best;
+  }
+  // rulers
+  const byId = {};
+  H.forEach((R, ri) => {
+    if (R._cap < 0) return;
+    const provs = [R._cap, ...prov.filter(p => assign[p.id] === ri && p.id !== R._cap).map(p => p.id)];
+    const [nm, by, dn, fem] = R.r;
+    const dyn = dn ? getDyn(dn, R.cul) : (R.gov === 'theocracy' ? -1 : newDynasty(R.cul));
+    const ruler = newChar({ culture: R.cul, faith: R.faith, female: !!fem, born: bornMonth(by || 1030), dyn, name: nm || undefined });
+    if (R.tr) ruler.traits = R.tr.filter(t => TRAITS[t]);
+    if (R.st) Object.assign(ruler.base, R.st);
+    ruler.historical = !!nm;
+    const liege = R.liege && byId[R.liege] ? byId[R.liege].id : -1;
+    makeRuler(ruler, provs, R.tier, liege);
+    Object.assign(ruler, { title: R.short, realmName: R.name, rank: R.rank, gov: R.gov || 'monarchy', titleClaims: (R.claims || []).slice() });
+    if (R.col && liege < 0) ruler.color = R.col;
+    ruler.gold = rint(60, 140) + provs.length * 14; ruler.prestige = rint(80, 200) + R.tier * 220; ruler.piety = rint(40, 220);
+    if (R.family && byId[R.family]) {
+      const sib = byId[R.family];
+      if (sib.father == null) { const fa = newChar({ culture: sib.culture, faith: sib.faith, female: false, born: sib.born - rint(22, 35) * 12, dyn: sib.dyn }); fa.died = -rint(1, 120); fa.deathCause = 'old age'; sib.father = fa.id; fa.children.push(sib.id); }
+      ruler.father = sib.father; C(sib.father).children.push(ruler.id);
+    }
+    byId[R.id] = ruler;
+    if (R.gov === 'theocracy') ruler.celibate = true;
+    const explicit = 'sp' in R || 'kids' in R;
+    if (R.sp) {
+      const sp = newChar({ culture: R.cul, faith: R.faith, female: !fem, born: bornMonth(R.sp[1]), dyn: R.sp[2] ? getDyn(R.sp[2], R.cul) : -1, name: R.sp[0], host: ruler.id });
+      marry(ruler, sp, true);
+    }
+    for (const [kn, kb, kf] of R.kids || []) {
+      const sp = ruler.spouse != null ? C(ruler.spouse) : null;
+      newChar({ culture: R.cul, faith: R.faith, female: !!kf, name: kn, born: bornMonth(kb), dyn: ruler.dyn, father: fem ? (sp ? sp.id : null) : ruler.id, mother: fem ? ruler.id : (sp ? sp.id : null), host: ruler.id });
+    }
+    if (R.sibs) {
+      if (ruler.father == null) { const fa = newChar({ culture: R.cul, faith: R.faith, female: false, born: ruler.born - rint(22, 35) * 12, dyn: ruler.dyn }); fa.died = -rint(1, 120); fa.deathCause = 'old age'; ruler.father = fa.id; fa.children.push(ruler.id); }
+      for (const [sn, sb, sf] of R.sibs) newChar({ culture: R.cul, faith: R.faith, female: !!sf, name: sn, born: bornMonth(sb), dyn: ruler.dyn, father: ruler.father, host: ruler.id });
+    }
+    if (!explicit && R.gov !== 'theocracy' && !R.sibs) makeFamily(ruler);
+    if (R.gov !== 'theocracy' && R.gov !== 'republic' && !heirsOf(ruler).length) {
+      if (ruler.father == null) { const fa = newChar({ culture: R.cul, faith: R.faith, female: false, age: age(ruler) + 28, dyn: ruler.dyn }); fa.died = -rint(1, 40); fa.deathCause = 'old age'; ruler.father = fa.id; fa.children.push(ruler.id); }
+      newChar({ culture: R.cul, faith: R.faith, female: false, age: clamp(age(ruler) - rint(2, 10), 8, 60), dyn: ruler.dyn, father: ruler.father, host: ruler.id });
+    }
+    if (R.rep) makeRepublic(R, ruler);
+  });
+  refreshRealms();
+  for (const [id, mx] of G.levyMax) C(id).levy = mx;
+  G.byKey = Object.fromEntries(Object.entries(byId).map(([k, v]) => [k, v.id]));
+}
+
+// ---------------------------------------------------------------- republics
+function makeRepublic(R, holder) {
+  const rep = { id: G.reps.length, key: R.id, name: R.name, kind: R.rep.kind, term: R.rep.term || 0, fams: [], pool: [], support: {}, rigged: null, rigger: null,
+    next: R.rep.term ? rint(4, R.rep.term) : null, last: null, holder: holder.id, tamper: new Set(), cul: R.cul, faith: R.faith };
+  G.reps.push(rep); holder.rep = rep.id;
+  if (rep.kind === 'patrician') {
+    rep.fams.push(holder.dyn);
+    for (const [dn, head, born] of R.rep.fams) {
+      const d = getDyn(dn, R.cul); rep.fams.push(d);
+      const h = newChar({ culture: R.cul, faith: R.faith, female: false, name: head, born: bornMonth(born), dyn: d, host: holder.id });
+      if (age(h) > 22 && chance(0.85)) {
+        const w = newChar({ culture: R.cul, faith: R.faith, female: true, age: clamp(age(h) - rint(2, 10), 18, 60), dyn: -1, host: holder.id }); marry(h, w, true);
+        for (let i = 0, n = rint(0, 3); i < n; i++) { const ka = rint(0, Math.max(0, age(w) - 18)); newChar({ culture: R.cul, faith: R.faith, age: ka, dyn: d, father: h.id, mother: w.id, host: holder.id }); }
+      }
+    }
+  } else {
+    holder.celibate = true;
+    for (const [n, born, tr, st] of R.rep.cands) {
+      const c = newChar({ culture: R.cul, faith: R.faith, female: false, name: n, born: bornMonth(born), dyn: -1, host: holder.id });
+      c.celibate = true; if (tr) c.traits = tr; if (st) Object.assign(c.base, st); c.historical = true; rep.pool.push(c.id);
+    }
+  }
+  return rep;
+}
+const repOf = c => c && c.rep != null ? G.reps[c.rep] : null;
+function repCandidates(rep) {
+  if (rep.kind === 'conclave') return rep.pool.map(C).filter(c => alive(c) && c.id !== rep.holder && !isRuler(c) && age(c) >= 30);
+  const out = [];
+  for (const d of rep.fams) {
+    const mem = G.chars.filter(x => alive(x) && x.dyn === d && !x.female && age(x) >= 25 && !x.celibate && (!isRuler(x) || x.id === rep.holder));
+    if (!mem.length) continue;
+    out.push(mem.find(x => x.id === rep.holder) || mem.sort((a, b) => a.born - b.born)[0]);
+  }
+  return out;
+}
+function ensureCandidates(rep) {
+  if (rep.kind === 'conclave') {
+    rep.pool = rep.pool.filter(id => alive(C(id)));
+    const places = P().filter(p => p.faith === rep.faith).map(p => p.name);
+    while (repCandidates(rep).length < 5) {
+      const cul = pick(['italian', 'italian', 'frankish', 'german', 'iberian', 'anglo']);
+      const c = newChar({ culture: cul, faith: rep.faith, female: false, age: rint(42, 66), dyn: -1, host: rep.holder, name: `${pick(NAMES[cul].m)} of ${pick(places)}` });
+      c.celibate = true; c.base.lrn += 4; if (chance(0.5) && !c.traits.includes('cynical')) c.traits.push('zealous'); rep.pool.push(c.id);
+    }
+    return;
+  }
+  for (const d of rep.fams) {
+    if (G.chars.some(x => alive(x) && x.dyn === d && !x.female && age(x) >= 25 && !x.celibate && (!isRuler(x) || x.id === rep.holder))) continue;
+    newChar({ culture: rep.cul, faith: rep.faith, female: false, age: rint(28, 48), dyn: d, host: rep.holder });
+  }
+}
+function voteScore(rep, x) {
+  const h = C(rep.holder);
+  let s = 10 + stat(x, 'dip') * 1.5 + stat(x, 'stw') + stat(x, 'int') * 0.5 + clamp(x.prestige / 60, 0, 20) + clamp((age(x) - 30) / 3, 0, 10);
+  if (rep.kind === 'conclave') s += stat(x, 'lrn') * 1.5 + clamp(x.piety / 40, 0, 15) + (has(x, 'zealous') ? 5 : 0);
+  else if (x.dyn === h.dyn) s += 8;
+  if (x.id === rep.holder) s += 10;
+  s += rep.support[x.id] || 0;
+  return Math.max(1, s);
+}
+function voteShares(rep) {
+  const cs = repCandidates(rep);
+  const sc = cs.map(c => voteScore(rep, c) ** 1.6); const tot = sc.reduce((a, b) => a + b, 0) || 1;
+  return cs.map((c, i) => ({ c, share: sc[i] / tot })).sort((a, b) => b.share - a.share);
+}
+function papalName() {
+  G.papal = G.papal || { ...PAPAL_NAMES };
+  const n = weighted(Object.keys(G.papal), k => ({ Gregory: 3, Urban: 2, Paschal: 2, Innocent: 2, Alexander: 2, Clement: 2, Celestine: 2, Lucius: 2 }[k] || 1));
+  G.papal[n]++; return `${n} ${roman(G.papal[n])}`;
+}
+
+function holdElection(rep, reason) {
+  ensureCandidates(rep);
+  const old = C(rep.holder);
+  let res = voteShares(rep);
+  if (!res.length) return null;
+  let winner = null, note = '';
+  const playerTampered = rep.tamper.has(G.player);
+  if (rep.rigged != null) {
+    const rc = res.find(r => r.c.id === rep.rigged), rigger = C(rep.rigger);
+    if (rc && rigger && chance(clamp(0.55 + stat(rigger, 'int') * 0.025, 0.3, 0.92))) { winner = rc.c; note = 'rigged'; }
+    else if (rc && rigger) {
+      note = 'exposed'; rigger.prestige -= 150;
+      for (const r of res) if (r.c.id !== rc.c.id) addOpm(r.c, rigger, -30, 'Rigged the election', 240);
+      rep.support[rc.c.id] = (rep.support[rc.c.id] || 0) - 30; res = voteShares(rep);
+      if (rigger.id === G.player) addLog(`Your attempt to rig the ${rep.kind === 'conclave' ? 'conclave' : 'election'} in ${C(rep.holder).title} was exposed!`, [], 'bad', true);
+    }
+  }
+  if (!winner) winner = weighted(res, r => r.share * r.share).c;
+  rep.last = { t: now(), reason, results: res.map(r => ({ id: r.c.id, share: r.share })), winner: winner.id, note };
+  rep.support = {}; rep.rigged = null; rep.rigger = null; rep.tamper = new Set();
+  rep.next = rep.term ? now() + rep.term : null;
+  const wasPlayer = old.id === G.player;
+  const title = old.title, rank = old.rank;
+  if (winner.id !== old.id) transferOffice(old, winner, rep);
+  if (rep.kind === 'conclave') { winner.birthName = winner.birthName || winner.name; winner.name = papalName(); }
+  winner.prestige += 60;
+  const office = rank ? rank[0] : 'leader';
+  const verb = rep.kind === 'conclave' ? `The cardinals have elected ${winner.birthName} as Pope ${winner.name}` : winner.id === old.id ? `${fullName(winner)} has been re-elected ${office} of ${title}` : `${fullName(winner)} has been elected ${office} of ${title}`;
+  const nearby = G.started && (involvesPlayer([winner.id, old.id]) || realmAdjacent(playerTop().id, topOf(winner).id) || rep.kind === 'conclave');
+  if (nearby || wasPlayer || playerTampered) addLog(`${verb}.`, [winner.id], 'info');
+  if (G.started && (wasPlayer || playerTampered || winner.id === G.player)) G.pendingEvents.push(electionEvent(rep, verb, wasPlayer));
+  G.dirty = true;
+  return winner;
+}
+function electionEvent(rep, verb, wasPlayer) {
+  const rows = rep.last.results.map(r => { const c = C(r.id); return `<div class="elr ${r.id === rep.last.winner ? 'win' : ''}"><span>${c.name}${c.dyn >= 0 && rep.kind !== 'conclave' ? ' ' + G.dyns[c.dyn].base : ''}</span><span class="elbar"><i style="width:${Math.round(r.share * 100)}%"></i></span><b>${Math.round(r.share * 100)}%</b></div>`; }).join('');
+  const note = rep.last.note === 'rigged' ? '<p class="ev-text">The ballots were… carefully counted. No one suspects a thing.</p>' : rep.last.note === 'exposed' ? '<p class="ev-text">Your agents were caught stuffing the urns. The scandal is the talk of the city.</p>' : '';
+  const cont = wasPlayer && rep.last.winner !== rep.holder ? '' : '';
+  return { title: rep.kind === 'conclave' ? 'Habemus Papam' : 'The Votes Are Counted', icon: rep.kind === 'conclave' ? '⛪' : '⚖',
+    text: `${verb}.${note}<div class="elres">${rows}</div>${wasPlayer && rep.last.winner !== G.player ? '' : ''}`,
+    options: [{ label: wasPlayer ? 'You now guide the state as its new leader' : 'So it is decided', fx: '', run: () => '' }] };
+}
+function transferOffice(old, nw, rep) {
+  for (const v of G.chars) if (alive(v) && v.liege === old.id && v.holdings.length && v.id !== nw.id) v.liege = nw.id;
+  if (old.id === G.player) { G.player = nw.id; G.playerDyn = nw.dyn; }
+  const keep = { title: old.title, tier: old.tier, realmName: old.realmName, rank: old.rank, color: old.color, gov: old.gov, liege: old.liege, cap: old.capital, gold: Math.max(0, old.gold), levy: old.levy, claims: old.claims.slice(), tc: (old.titleClaims || []).slice() };
+  nw.liege = keep.liege; nw.host = nw.id;
+  for (const p of old.holdings.slice()) setHolder(p, nw.id);
+  Object.assign(nw, { title: keep.title, tier: keep.tier, realmName: keep.realmName, rank: keep.rank, color: keep.color, gov: keep.gov, capital: keep.cap, levy: keep.levy, claims: keep.claims, titleClaims: keep.tc });
+  nw.gold += keep.gold; if (alive(old)) old.gold = 0;
+  nw.rep = rep.id; old.rep = null; old.realmName = null; old.rank = null; old.gov = null;
+  for (const x of G.chars) if (alive(x) && x.host === old.id && x.id !== nw.id) x.host = nw.id;
+  if (alive(old)) { old.host = nw.id; old.tier = -1; old.liege = -1; }
+  replaceInWars(old.id, nw.id);
+  rep.holder = nw.id;
+  G.succHeir = nw.id;
+  G.dirty = true;
+}
+function aiCampaigns() {
+  for (const rep of G.reps) {
+    ensureCandidates(rep);
+    const cands = repCandidates(rep), h = C(rep.holder);
+    for (const c of cands) if (c.id !== G.player && chance(0.5)) rep.support[c.id] = (rep.support[c.id] || 0) + rint(1, 4) * (has(c, 'ambitious') ? 2 : 1);
+    if (rep.kind === 'patrician' && alive(h) && h.id !== G.player) { const fam = cands.find(c => c.dyn === h.dyn); if (fam) rep.support[fam.id] = (rep.support[fam.id] || 0) + 3; }
+  }
+}
+
+// ---------------------------------------------------------------- player tampering
+const TAMPER = {
+  fund:  { label: 'Fund campaign', cost: 50,  tip: '+8 support. The candidate is grateful (+10 opinion).' },
+  bribe: { label: 'Bribe electors', cost: 150, tip: '+22 support. 15% risk of exposure (−60 prestige, support partly lost).' },
+  smear: { label: 'Smear', cost: 25, tip: 'Spread rumours: −15 support if it works. Success depends on your Intrigue.' },
+  rig:   { label: 'Rig the vote', cost: 400, tip: 'Only in a state you lead. Your candidate wins outright, unless your agents are caught.' },
+};
+function tamperCost(rep, kind) { const own = rep.holder === G.player || topOf(C(rep.holder)).id === playerTop().id; return Math.round(TAMPER[kind].cost * (own ? 1 : 1.5)); }
+function canTamper(rep, kind) {
+  const pc = playerChar(); if (!pc || pc.gold < tamperCost(rep, kind)) return false;
+  if (kind === 'rig') return rep.holder === G.player && rep.rigged == null;
+  return true;
+}
+function doTamper(rep, cand, kind) {
+  const pc = playerChar(); const cost = tamperCost(rep, kind);
+  if (pc.gold < cost) return 'Not enough gold.';
+  pc.gold -= cost; rep.tamper.add(pc.id);
+  const add = v => rep.support[cand.id] = (rep.support[cand.id] || 0) + v;
+  if (kind === 'fund') { add(8); addOpm(cand, pc, 10, 'Funded my campaign', 120); return `You fund ${cand.name}'s campaign (+8 support).`; }
+  if (kind === 'bribe') {
+    add(22);
+    if (chance(0.15)) { add(-12); pc.prestige -= 60; for (const r of repCandidates(rep)) if (r.id !== cand.id) addOpm(r, pc, -15, 'Bribed the electors', 120); return 'Your bribes were discovered! −60 prestige.'; }
+    return `Purses change hands quietly (+22 support for ${cand.name}).`;
+  }
+  if (kind === 'smear') {
+    if (chance(clamp(0.45 + stat(pc, 'int') * 0.03, 0.15, 0.9))) { add(-15); return `Ugly rumours about ${cand.name} spread through the city (−15 support).`; }
+    pc.prestige -= 40; addOpm(cand, pc, -30, 'Smeared my name', 240); return `Your smear campaign was traced back to you. −40 prestige.`;
+  }
+  if (kind === 'rig') { rep.rigged = cand.id; rep.rigger = pc.id; return `Your agents will see to it that ${cand.name} wins the next vote.`; }
+}
 
 // ============================================================================
 //  Globe renderer: orthographic projection, per-pixel sampling of the
@@ -2078,8 +2666,10 @@ function renderFx() {
   }
   // realm names (ink on parchment)
   if (VIEW.mode === 'realms') {
-    for (const [id, R] of G.realms) {
-      if (R.provs.length < (zoom > 2.5 ? 2 : zoom > 1.6 ? 3 : 5)) continue;
+    const placed = [];
+    const order = [...G.realms.entries()].sort((a, b) => b[1].provs.length - a[1].provs.length);
+    for (const [id, R] of order) {
+      if (R.provs.length < (zoom > 2.5 ? 1 : zoom > 1.6 ? 3 : 5)) continue;
       const s = latLonToScreen(R.labelLat, R.labelLon); if (s.z < 0.3) continue;
       const c = C(id);
       const size = clamp(Math.sqrt(R.provs.length) * 4.2 * Math.sqrt(zoom) * 0.75, 9, 34);
@@ -2087,6 +2677,9 @@ function renderFx() {
       ctx.font = `${c.tier >= 2 ? '' : 'italic '}${size}px "Palatino Linotype", "Book Antiqua", Georgia, serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const label = (c.tier >= 2 ? c.title.toUpperCase().split('').join(' ') : c.title);
+      const tw = ctx.measureText(label).width, box = [s.x - tw / 2 - 4, s.y - size * 0.6, s.x + tw / 2 + 4, s.y + size * 0.6];
+      if (placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      placed.push(box);
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(240,225,185,0.55)'; ctx.strokeText(label, s.x, s.y);
       ctx.fillStyle = 'rgba(45,28,14,0.95)'; ctx.fillText(label, s.x, s.y);
     }
@@ -2364,8 +2957,10 @@ function charPanel(c) {
   const sib = siblings(c); if (sib.length) h += `<div><span>Siblings</span><div class="chips">${sib.map(k => charChip(k.id)).join('')}</div></div>`;
   h += `</div>`;
   if (isRuler(c) && c.liege < 0 && G.started) {
-    const heirs = heirsOf(c).slice(0, 3); if (heirs.length) h += `<div class="sec">Line of Succession</div><div class="chips">${heirs.map((x, i) => charChip(x.id, i === 0 ? ' ★' : '')).join('')}</div>`;
+    const heirs = (c.gov || 'monarchy') === 'monarchy' ? heirsOf(c).slice(0, 3) : []; if (heirs.length) h += `<div class="sec">Line of Succession</div><div class="chips">${heirs.map((x, i) => charChip(x.id, i === 0 ? ' ★' : '')).join('')}</div>`;
   }
+  if (repOf(c)) h += electionHTML(repOf(c));
+  if ((c.titleClaims || []).length) h += `<div class="sec">Claims on Thrones</div><div class="holdings">${c.titleClaims.map(t => `<span class="pchip" data-tip="A claim to rule ${t}. It can be pressed in a war, even as a vassal.">♛ ${t}</span>`).join('')}</div>`;
   if (c.claims.length) h += `<div class="sec">Claims</div><div class="holdings">${c.claims.map(p => `<span class="pchip" data-prov="${p}">${P()[p].name}</span>`).join('')}</div>`;
   if (c.scheme) h += `<div class="sec">Scheme</div><div class="li">${c.scheme.type === 'murder' ? '☠ Murder' : '❁ Sway'} ${C(c.scheme.target).name}: ${Math.round(c.scheme.progress)}%</div>`;
   if (c.claimJob) h += `<div class="sec">Chancellor</div><div class="li">Fabricating claim on ${P()[c.claimJob.prov].name}: ${c.claimJob.left} months left</div>`;
@@ -2398,9 +2993,9 @@ function actionsFor(c) {
     }
     acts.push(btn('gift', 'Send Gift (50¤)', pc.gold >= 50, '+20 opinion for 10 years'));
     if (!pc.scheme) { acts.push(btn('sway', 'Sway', true, 'Scheme to win their favour (+25 opinion).')); acts.push(btn('murder', 'Murder…', true, `Success chance ≈ ${Math.round(schemeSuccess(pc, c) * 100)}% once the plot is ready. Risk of discovery.`)); }
-    if (independent(c) && pc.liege < 0) {
-      const cbs = availableCBs(pt, c);
-      acts.push(btn('war', 'Declare War', cbs.length > 0 && !atWar(pt.id) || cbs.length > 0, cbs.length ? cbs.map(x => x.name).join(', ') : (hasTruce(pt.id, c.id) ? 'You have a truce with this realm.' : 'No valid casus belli. Fabricate a claim on one of their counties or border them.')));
+    if (independent(c) && (pc.liege < 0 || (pc.titleClaims || []).includes(c.title))) {
+      const cbs = availableCBs(pc, c);
+      acts.push(btn('war', 'Declare War', cbs.length > 0, cbs.length ? cbs.map(x => x.name).join(', ') : (hasTruce(pt.id, c.id) ? 'You have a truce with this realm.' : 'No valid casus belli. Fabricate a claim on one of their counties or border them.')));
     }
     if (pc.liege >= 0 && c.id === topOf(pc).id) { const cb = availableCBs(pc, c).find(x => x.type === 'independence'); acts.push(btn('independence', 'Fight for Independence', !!cb && !atWar(pc.id))); }
     if (c.liege === pc.id && isRuler(c)) acts.push(btn('revoke', 'Revoke a County', c.holdings.length > 0, 'Tyranny: −40 opinion from this vassal, −10 from all others. They may revolt.'));
@@ -2452,7 +3047,9 @@ function warPanel(w) {
     h += `<div class="sec">Negotiate</div><div class="actions">
       <button data-act="enforce" data-id="${w.id}" ${mySc >= 75 ? '' : 'disabled'} data-tip="Requires 75% war score in your favour.">Enforce Demands</button>
       <button data-act="whitepeace" data-id="${w.id}" data-tip="The enemy accepts if they are not winning clearly.">Offer White Peace</button>
-      <button data-act="surrender" data-id="${w.id}">Surrender</button></div>`;
+      <button data-act="surrender" data-id="${w.id}">Surrender</button>
+      <button data-act="mercs" data-id="${w.id}" ${playerChar().gold >= 100 ? '' : 'disabled'} data-tip="Spend 200 gold (or what you have) on a mercenary company: ${mercRate(playerChar())} men per gold. Upkeep 3 gold per 1,000 men a month, until the war ends.">Hire Mercenaries</button></div>
+      ${playerChar().mercs ? `<p class="muted small">Your mercenaries: ⚔ ${fmt(playerChar().mercs)}</p>` : ''}`;
   }
   h += `<div class="sec">Chronicle</div><div class="chron">${w.events.slice(0, 14).map(e => `<div>${e}</div>`).join('') || '<span class="muted">The armies are gathering…</span>'}</div>`;
   return h;
@@ -2460,7 +3057,8 @@ function warPanel(w) {
 
 function ledgerPanel() {
   const pc = playerChar(); const t = topOf(pc); const R = G.realms.get(t.id);
-  let h = `<div class="pv-head"><div class="pv-name">${realmTitle(t)}</div><div class="ch-sub">House ${G.dyns[pc.dyn].name}</div></div>`;
+  let h = `<div class="pv-head"><div class="pv-name">${realmTitle(t)}</div><div class="ch-sub">${pc.dyn >= 0 ? 'House ' + G.dyns[pc.dyn].name : 'Elected office'}</div></div>`;
+  if (repOf(pc)) h += electionHTML(repOf(pc));
   h += `<div class="kv"><div><span>Counties in realm</span><b>${R ? R.provs.length : 0}</b></div><div><span>Your demesne</span><b>${pc.holdings.length} / ${demesneLimit(pc)}</b></div><div><span>Monthly income</span><b>${income(pc).toFixed(1)}¤</b></div><div><span>Levies</span><b>${fmt(t.levy)} / ${fmt(R ? R.levyMax : 0)}</b></div></div>`;
   if (pc.holdings.length > demesneLimit(pc)) h += `<p class="neg">You hold more counties than you can manage: the excess yields little tax and vassals resent it. Grant counties to courtiers.</p>`;
   const court = G.chars.filter(x => alive(x) && x.host === pc.id && x.id !== pc.id && !isRuler(x));
@@ -2471,6 +3069,21 @@ function ledgerPanel() {
   const nb = neighborsOfRealm(t.id).map(C).sort((a, b) => G.realms.get(b.id).provs.length - G.realms.get(a.id).provs.length);
   h += `<div class="sec">Neighbours</div><div class="list">${nb.map(n => `<div class="li">${charChip(n.id)}<span class="muted">⚔ ${fmt(n.levy)}</span></div>`).join('')}</div>`;
   h += `<div class="sec">Chronicle</div><div class="chron">${G.log.slice(0, 40).map(l => `<div><span class="lt">${yearOf(l.t)}</span> ${linkify(l.text, l.chars)}</div>`).join('')}</div>`;
+  return h;
+}
+
+function electionHTML(rep) {
+  const hd = C(rep.holder), conclave = rep.kind === 'conclave';
+  const office = hd.rank ? hd.rank[0] : 'leader';
+  const when = rep.term ? `Next election: <b>${dateStr(rep.next)}</b>, or sooner should the ${office} die.` : `The ${office} serves for life; ${conclave ? 'a conclave' : 'an election'} follows ${hd.name}'s death.`;
+  const res = voteShares(rep);
+  const pc = G.started ? playerChar() : null;
+  let h = `<div class="sec">${conclave ? 'Papal Conclave' : 'Elections'}</div><p class="muted small">${when} ${conclave ? 'The cardinals favour learning, piety and prestige.' : 'Each patrician house puts forward its eldest man; skill, prestige and age win votes.'}</p>`;
+  h += `<div class="elist">${res.map(({ c, share }) => {
+    const btns = pc ? ['fund', 'bribe', 'smear', 'rig'].filter(k => k !== 'rig' || rep.holder === G.player).filter(k => !(k === 'smear' && c.id === pc.id)).map(k => `<button class="mini-btn" data-tamper="${k}" data-rep="${rep.id}" data-cand="${c.id}" ${canTamper(rep, k) ? '' : 'disabled'} data-tip="<b>${TAMPER[k].label}</b> (${tamperCost(rep, k)}¤)<br>${esc(TAMPER[k].tip)}">${{ fund: '¤', bribe: '⚖', smear: '☠', rig: '⚑' }[k]}</button>`).join('') : '';
+    return `<div class="elrow">${charChip(c.id, c.id === rep.holder ? ' ★' : '')}<span class="elbar"><i style="width:${Math.round(share * 100)}%"></i></span><b>${Math.round(share * 100)}%</b>${rep.rigged === c.id && rep.rigger === G.player ? '<span class="rigged" data-tip="You have rigged the vote for this candidate.">⚑</span>' : ''}<span class="tbtns">${btns}</span></div>`;
+  }).join('')}</div>`;
+  if (rep.last) h += `<p class="muted small">Last ${conclave ? 'conclave' : 'election'} (${yearOf(rep.last.t)}): ${C(rep.last.winner).name} won with ${Math.round((rep.last.results.find(r => r.id === rep.last.winner)?.share || 0) * 100)}%.</p>`;
   return h;
 }
 
@@ -2500,9 +3113,9 @@ function findSpouse(forC) {
     `<button data-marry="${forC.id}" data-target="${x.id}" data-tip="${esc(a.why.map(([l, v]) => `${l}: ${sign(v)}`).join('<br>'))}"><span class="mini">${portrait(x, 30)}</span><span>${fullName(x)} (${age(x)})<br><small class="muted">${hostOf(x).id === x.id ? realmTitle(x) : 'at the court of ' + styledName(hostOf(x)) + ', ' + realmTitle(topOf(hostOf(x)))}</small></span><b class="${a.v > 0 ? 'pos' : 'neg'}">${a.v > 0 ? 'Accepts' : 'Refuses'} (${sign(a.v)})</b></button>`).join('') || '<p class="muted">No suitable matches.</p>'}</div><div class="actions"><button data-close>Cancel</button></div>`);
 }
 function pickWar(target) {
-  const pc = playerChar(), pt = topOf(pc);
+  const pc = playerChar(), pt = pc;
   const cbs = availableCBs(pt, target);
-  const mine = pt.levy + allyStrength(pt), theirs = target.levy + allyStrength(target);
+  const mine = pt.levy + (pt.liege < 0 ? allyStrength(pt) : 0), theirs = target.levy + allyStrength(target);
   modal(`<h2>Declare War on ${fullName(target)}</h2><p>Your forces (with allies): <b>⚔ ${fmt(mine)}</b> — theirs: <b>⚔ ${fmt(theirs)}</b>. Their allies: ${alliesOf(target).map(a => a.name).join(', ') || 'none'}.</p>
     <div class="mlist">${cbs.map((cb, i) => `<button data-cb="${i}" data-target="${target.id}" ${canAffordCB(pt, cb) ? '' : 'disabled'}><span><b>${cb.name}</b><br><small>Targets: ${cb.targets.map(p => P()[p].name).join(', ')}</small></span><b>${cb.cost.prestige ? `♛ ${cb.cost.prestige}` : cb.cost.piety ? `✝ ${cb.cost.piety}` : 'Free'}</b></button>`).join('')}</div>
     <div class="actions"><button data-close>Cancel</button></div>`);
@@ -2535,6 +3148,7 @@ function doAction(act, id) {
     case 'enforce': { const w = G.wars.find(x => x.id === id); endWar(w, sideOf(w, playerTop().id)); break; }
     case 'whitepeace': { const w = G.wars.find(x => x.id === id); const mySide = sideOf(w, playerTop().id); const their = mySide === 'att' ? -w.score : w.score;
       if (their < 20 || (their < 40 && chance(0.4))) endWar(w, 'white'); else showToast('The enemy refuses your offer of peace.', 'bad'); break; }
+    case 'mercs': { const n = hireMercs(pc, Math.min(200, pc.gold)); showToast(`${fmt(n)} sellswords join your banner.`, 'good'); break; }
     case 'surrender': { const w = G.wars.find(x => x.id === id); endWar(w, sideOf(w, playerTop().id) === 'att' ? 'def' : 'att'); break; }
   }
   if (G.dirty) refreshRealms();
@@ -2543,12 +3157,14 @@ function doAction(act, id) {
 
 // ---------------------------------------------------------------- start / choose
 function showStartList() {
-  const list = [...G.realms.entries()].sort((a, b) => b[1].provs.length - a[1].provs.length);
-  const big = list.slice(0, 6), mid = shuffle(list.filter(([, R]) => R.provs.length >= 4 && R.provs.length < 12)).slice(0, 4), small = shuffle(list.filter(([, R]) => R.provs.length <= 2)).slice(0, 3);
-  const row = ([id, R]) => { const c = C(id); return `<div class="srow" data-char="${id}" data-fly="${id}"><span class="sw" style="background:${c.color}"></span>${coa(c.dyn, 22)}<div><b>${realmTitle(c)}</b><br><small>${styledName(c)} ${G.dyns[c.dyn].name}, age ${age(c)} · ${R.provs.length} counties</small></div></div>`; };
-  $('#start').innerHTML = `<h2>Choose your House</h2><p>Click any land on the globe and pick its ruler — or begin with one of these:</p>
-    <div class="sh">Great realms</div>${big.map(row).join('')}<div class="sh">Duchies</div>${mid.map(row).join('')}<div class="sh">Humble counts <small>(hard)</small></div>${small.map(row).join('')}
-    <div class="sh">How to play</div><p class="howto">Guide your dynasty through generations. Marry your children into powerful houses for alliances, fabricate claims and wage war, keep vassals content, and make sure an heir of your blood always holds land. When your ruler dies you continue as the heir. Lose every heir and the game is over.</p>`;
+  const row = c => { const R = G.realms.get(c.id); return `<div class="srow" data-char="${c.id}" data-fly="${c.id}"><span class="sw" style="background:${c.color}"></span>${coa(c.dyn, 22)}<div><b>${realmTitle(c)}</b><br><small>${styledName(c)}${c.dyn >= 0 ? ' ' + G.dyns[c.dyn].name : ''}, age ${age(c)} · ${R ? R.provs.length : c.holdings.length} counties</small></div></div>`; };
+  const feat = FEATURED.map(k => G.byKey[k] != null ? C(G.byKey[k]) : null).filter(c => c && isRuler(c));
+  const reps = G.reps.map(r => C(r.holder)).filter(c => c && isRuler(c));
+  const flavour = { ENG: 'Harold has just been crowned — but William of Normandy and Harald Hardrada both claim his throne.', NRM: 'A vassal of France with a claim on England. Cross the Channel.', NOR: 'The last great Viking king, with a claim on England.', CAS: 'Ferdinand the Great has split his realm between three sons. Reunite it.', BYZ: 'An ageing emperor, and the Seljuks at the gates of Anatolia.', SEL: 'Alp Arslan, master of Persia, eyes Byzantium.', APU: 'Robert Guiscard and his Normans are carving out the south of Italy.', HUN: 'A boy king, and an ambitious cousin who claims the crown.' };
+  $('#start').innerHTML = `<h2>January 1066</h2><p>Harold Godwinson has just been crowned King of England. Choose any ruler on the globe — or begin with one of these:</p>
+    <div class="sh">Notable realms</div>${feat.map(c => row(c) + (flavour[Object.keys(G.byKey).find(k => G.byKey[k] === c.id)] ? `<div class="sflav">${flavour[Object.keys(G.byKey).find(k => G.byKey[k] === c.id)]}</div>` : '')).join('')}
+    <div class="sh">Republics &amp; the Papacy <small>(elected)</small></div>${reps.map(row).join('')}
+    <div class="sh">How to play</div><p class="howto">Kingdoms pass from parent to child; when your ruler dies you continue as the heir. Republics and the Papacy elect their leaders instead — fund campaigns, bribe electors, smear rivals or rig the vote, at home or abroad. Marry your kin into other houses for alliances, press claims, keep your vassals loyal.</p>`;
   $('#start').classList.remove('hidden');
 }
 function startAs(c) {
@@ -2601,14 +3217,15 @@ function dblAt(x, y) { const ll = screenToLatLon(x, y); if (ll) flyTo(ll.lat, ll
 
 function initUI() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-char],[data-prov],[data-war],[data-act],[data-speed],[data-evopt],[data-close],[data-marry],[data-cb],[data-grant],[data-mode],[data-fly],#btn-ledger,#btn-globe,#btn-help,.go,.closex');
+    const t = e.target.closest('[data-tamper],[data-char],[data-prov],[data-war],[data-act],[data-speed],[data-evopt],[data-close],[data-marry],[data-cb],[data-grant],[data-mode],[data-fly],#btn-ledger,#btn-globe,#btn-help,.go,.closex');
     if (!t) return;
     if (t.dataset.speed != null) { setSpeed(+t.dataset.speed); return; }
     if (t.dataset.mode) { VIEW.mode = t.dataset.mode; document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === VIEW.mode)); rebuildOverlay(); return; }
     if (t.dataset.evopt != null) { const ev = UI.currentEvent; const res = ev.options[+t.dataset.evopt].run(); closeModal(); if (res) showToast(res, 'info'); if (G.dirty) refreshRealms(); refreshUI(); return; }
     if (t.dataset.close != null) { closeModal(); return; }
     if (t.dataset.marry) { const a = C(+t.dataset.marry), b = C(+t.dataset.target); const acc = marriageAcceptance(playerChar(), a, b); closeModal(); if (acc.v > 0) { marry(a, b); addLog(`${fullName(a)} and ${fullName(b)} are wed. The houses are now allied.`, [a.id, b.id], 'good', true); } else showToast(`${styledName(hostOf(b))} refuses the match.`, 'bad'); refreshUI(); return; }
-    if (t.dataset.cb != null) { const tg = C(+t.dataset.target); const cb = availableCBs(playerTop(), tg)[+t.dataset.cb]; closeModal(); if (cb) declareWar(playerTop(), tg, cb); if (G.dirty) refreshRealms(); refreshUI(); return; }
+    if (t.dataset.tamper) { const rp = G.reps[+t.dataset.rep]; const msg = doTamper(rp, C(+t.dataset.cand), t.dataset.tamper); showToast(msg, 'info'); refreshUI(); return; }
+    if (t.dataset.cb != null) { const tg = C(+t.dataset.target); const cb = availableCBs(playerChar(), tg)[+t.dataset.cb]; closeModal(); if (cb) declareWar(playerChar(), tg, cb); if (G.dirty) refreshRealms(); refreshUI(); return; }
     if (t.dataset.grant) { const tg = C(+t.dataset.target); grantCounty(playerChar(), +t.dataset.grant, tg); closeModal(); addLog(`${fullName(tg)} is granted ${P()[+t.dataset.grant].name} and swears fealty to you.`, [tg.id], 'good'); refreshRealms(); refreshUI(); return; }
     if (t.dataset.act) { doAction(t.dataset.act, +t.dataset.id); return; }
     if (t.dataset.war) { openPanel('war', +t.dataset.war); return; }
@@ -2671,7 +3288,7 @@ function gameLoop(ts) {
   const msg = t => { document.getElementById('loadmsg').textContent = t; };
   try {
     await buildWorld(LAND_TOPO, msg);
-    initGame((Date.now() % 100000) + 1);
+    initHistory((Date.now() % 100000) + 1);
     initRenderer();
     rebuildOverlay();
     initUI();
