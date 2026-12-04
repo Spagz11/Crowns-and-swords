@@ -11,7 +11,7 @@ const worldHash = crypto.createHash('sha1').update(r('src/world.js') + r('src/da
 let html = r('src/index.html');
 html = html.replace('/*STYLE*/', () => r('src/style.css')).replace('/*LIBS*/', () => libs).replace('/*TOPO*/', () => topo).replace('/*GAME*/', () => `const WORLD_HASH = '${worldHash}';\n` + game);
 const version = crypto.createHash('sha1').update(html).digest('hex').slice(0, 10);
-const sw = r('public/sw.js').replace('VERSION', version);
+const sw = r('public/sw.js').replace("'crowns-VERSION'", `'crowns-${version}'`);
 for (const dir of ['dist', 'docs', '.']) {
   fs.mkdirSync(`${dir}/icons`, { recursive: true });
   fs.writeFileSync(`${dir}/index.html`, html);
