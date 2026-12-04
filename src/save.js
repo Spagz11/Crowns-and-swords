@@ -36,7 +36,7 @@ function unpackChar(c) {
 function serializeGame() {
   return JSON.stringify({
     v: 3, t: G.t, player: G.player, playerDyn: G.playerDyn, chars: G.chars.map(packChar), dyns: G.dyns, wars: G.wars, truce: [...G.truce],
-    reps: G.reps.map(r => ({ ...r, tamper: [...r.tamper] })), provs: P().map(p => [p.holder, p.occupier, p.siege, p.dev, p.name, p.faith]),
+    reps: G.reps.map(r => ({ ...r, tamper: [...r.tamper] })), provs: P().map(p => [p.holder, p.occupier, p.siege, p.dev, p.name, p.faith, p.bld || null, p.build || null]),
     log: G.log.slice(0, 120), nextWar: G.nextWar, papal: G.papal, byKey: G.byKey, hist: G.hist, favors: G.favors, plague: G.plague, fated: G.fated,
     seed: _seed, eventCooldown: G.eventCooldown, cooldowns: G.cooldowns || {}, over: G.over, savedAt: Date.now(),
     summary: { year: yearOf(G.t), name: fullName(playerChar()), realm: realmTitle(playerTop()) },
@@ -47,7 +47,7 @@ function restoreGame(json) {
   Object.assign(G, { t: d.t, player: d.player, playerDyn: d.playerDyn, chars: d.chars.map(unpackChar), dyns: d.dyns, wars: d.wars, truce: new Map(d.truce), log: d.log, nextWar: d.nextWar,
     papal: d.papal, byKey: d.byKey, hist: d.hist, favors: d.favors || [], plague: d.plague, fated: d.fated || [], eventCooldown: d.eventCooldown, cooldowns: d.cooldowns || {}, over: d.over, pendingEvents: [], started: true });
   G.reps = d.reps.map(r => ({ ...r, tamper: new Set(r.tamper) }));
-  d.provs.forEach(([holder, occupier, siege, dev, name, faith], i) => Object.assign(P()[i], { holder, occupier, siege, dev, name, faith }));
+  d.provs.forEach(([holder, occupier, siege, dev, name, faith, bldg, build], i) => Object.assign(P()[i], { holder, occupier, siege, dev, name, faith, bld: bldg || undefined, build: build || null }));
   dynByName.clear(); for (const dy of G.dyns) dynByName.set(dy.name, dy.id);
   srand(d.seed);
   refreshRealms();

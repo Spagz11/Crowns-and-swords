@@ -86,7 +86,8 @@ function rebuildOverlay() {
   }
   VIEW.dirty = true;
 }
-function onRealmsChanged() { rebuildOverlay(); if (typeof refreshUI === 'function') refreshUI(); }
+// Realm changes only mark things stale; the map overlay and HUD are rebuilt at most once per frame.
+function onRealmsChanged() { VIEW.overlayDirty = true; if (typeof UI !== 'undefined') UI.stale = true; }
 
 // ---------------------------------------------------------------- projection
 function rot() { const la = VIEW.lat * Math.PI / 180, lo = VIEW.lon * Math.PI / 180; return { cl: Math.cos(la), sl: Math.sin(la), co: Math.cos(lo), so: Math.sin(lo) }; }
@@ -250,6 +251,21 @@ function renderFx() {
     ctx.globalAlpha = 0.9;
     drawSwords(ctx, s.x, s.y, 7 + zoom * 0.8, p.siege > 0 ? 0.5 + 0.5 * Math.sin(t) : 1);
   }
+  // armies at the front of each war, and recent battles
+  const pt = G.started && G.player >= 0 ? playerTop().id : -1;
+  for (const w of G.wars) {
+    const mine = sideOf(w, pt);
+    if (!mine && zoom < 1.6) continue;
+    for (const side of ['att', 'def']) {
+      const pid = w.front && w.front[side]; if (pid == null) continue;
+      const p = prov[pid]; const s = latLonToScreen(p.lat, p.lon); if (s.z < 0.25) continue;
+      const lead = C(side === 'att' ? w.att : w.def); const men = sideStrength(w, side);
+      ctx.globalAlpha = mine ? 1 : 0.75;
+      drawArmy(ctx, s.x + (side === 'att' ? -14 : 14), s.y - 16, (C(topOf(lead).id).color || '#888'), men, mine === side);
+    }
+    if (w.lastBattle && now() - w.lastBattle.t <= 2) { const p = prov[w.lastBattle.pid]; const s = latLonToScreen(p.lat, p.lon); if (s.z > 0.25) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 2); drawBurst(ctx, s.x, s.y + 6, 9 + zoom); } }
+  }
+  ctx.globalAlpha = 1;
   // player capital
   if (G.started && G.player >= 0) {
     const pc = C(G.player); if (pc.capital >= 0) { const p = prov[pc.capital]; const s = latLonToScreen(p.lat, p.lon); if (s.z > 0.1) { ctx.globalAlpha = 1; drawCrown(ctx, s.x, s.y - 10 - zoom, 7 + zoom); } }
@@ -285,6 +301,8 @@ function loop() {
     VIEW.interacting = k < 1; VIEW.dirty = true; if (k >= 1) { VIEW.anim = null; VIEW.lastInteract = performance.now() - 1000; }
   }
   if (VIEW.interacting && !VIEW.anim && !VIEW.dragging && performance.now() - VIEW.lastInteract > 160) { VIEW.interacting = false; VIEW.dirty = true; }
+  if (VIEW.overlayDirty) { VIEW.overlayDirty = false; rebuildOverlay(); }
+  if (typeof UI !== 'undefined' && UI.stale && typeof refreshUI === 'function') { UI.stale = false; refreshUI(); }
   if (VIEW.dirty) { renderBackground(); renderGlobe(); VIEW.dirty = false; }
   renderFx();
   requestAnimationFrame(loop);
@@ -342,4 +360,22 @@ function initInput(onHover, onClick, onDbl) {
     VIEW.R = clamp(VIEW.R * f, VIEW.baseR * 0.9, VIEW.baseR * 7);
     poke();
   }, { passive: false });
+}
+
+function drawArmy(ctx, x, y, color, men, own) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(20,12,6,.85)'; ctx.fillRect(-1, -14, 2, 26);
+  ctx.fillStyle = color; ctx.strokeStyle = own ? '#f6e2a0' : 'rgba(20,12,6,.9)'; ctx.lineWidth = own ? 2 : 1;
+  ctx.beginPath(); ctx.moveTo(1, -14); ctx.lineTo(19, -14); ctx.lineTo(15, -8); ctx.lineTo(19, -2); ctx.lineTo(1, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const label = men >= 1000 ? (men / 1000).toFixed(men >= 10000 ? 0 : 1) + 'k' : String(Math.round(men));
+  ctx.font = 'bold 11px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(label).width + 8;
+  ctx.fillStyle = 'rgba(20,12,6,.88)'; ctx.fillRect(-tw / 2, 4, tw, 14);
+  ctx.fillStyle = '#f3e2b8'; ctx.fillText(label, 0, 11.5);
+  ctx.restore();
+}
+function drawBurst(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#e8a040'; ctx.strokeStyle = '#5a2008'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? s * 0.45 : s; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
 }

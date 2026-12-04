@@ -93,6 +93,7 @@ function initHistory(seed) {
   for (const [id, mx] of G.levyMax) C(id).levy = mx;
   G.byKey = Object.fromEntries(Object.entries(byId).map(([k, v]) => [k, v.id]));
   applyFates(byId);
+  for (const id of Object.values(byId)) if (isRuler(C(id)) && C(id).tier >= 1) autoCouncil(C(id));
   refreshRealms();
 }
 

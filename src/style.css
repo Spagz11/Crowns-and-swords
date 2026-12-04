@@ -260,3 +260,20 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
   .summary { grid-template-columns: repeat(2, 1fr); }
 }
 @media (min-width: 761px) { body:has(#pickbar:not(.hidden)) #start:not(.min) { bottom: 150px; } }
+
+/* ---------- council, buildings, family tree ---------- */
+.seat { border: 1px solid #3e301c; background: rgba(0,0,0,.2); padding: 7px 9px; margin: 7px 0; border-radius: 3px; }
+.seat-h { font-size: 14px; color: #f3e2b8; margin-bottom: 4px; } .seat-b { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+.sec-link { float: right; letter-spacing: 0; text-transform: none; font-size: 12px; color: #e8c47a; cursor: pointer; }
+.blds { display: flex; flex-direction: column; gap: 5px; }
+.bld { display: flex; align-items: center; gap: 8px; font-size: 13px; } .bld .bi { font-size: 18px; width: 22px; text-align: center; color: #e8c47a; } .bld .bn { flex: 1; } .bld small { font-size: 11px; }
+.pips { color: #e8c47a; letter-spacing: 2px; font-size: 11px; }
+.bld button { padding: 4px 8px; font-size: 12px; }
+.tree { display: flex; flex-direction: column; gap: 8px; }
+.trow { display: flex; gap: 8px; align-items: flex-start; } .tl { width: 78px; flex-shrink: 0; font-size: 11px; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; padding-top: 10px; }
+.tns { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.tn { display: flex; align-items: center; gap: 5px; background: rgba(0,0,0,.25); border: 1px solid #3e301c; border-radius: 18px; padding: 2px 9px 2px 2px; cursor: pointer; font-size: 12.5px; }
+.tn:hover { border-color: var(--gold); } .tn.me { border-color: var(--gold); background: rgba(201,163,90,.15); } .tn.dead { opacity: .6; } .tn.empty { color: var(--muted); padding: 6px 12px; }
+.tnn { display: flex; flex-direction: column; line-height: 1.15; } .tnn small { font-size: 10.5px; color: var(--muted); }
+.tamp { color: #e8c47a; font-size: 16px; }
+.trow.self { border-top: 1px dashed #3e301c; border-bottom: 1px dashed #3e301c; padding: 6px 0; }

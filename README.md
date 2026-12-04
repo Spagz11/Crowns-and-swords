@@ -31,11 +31,19 @@ When you play a republic you follow the state: whoever wins the vote becomes you
 Throne claims (pressable even by a vassal, as William does), conquest / holy / claim / independence wars,
 mercenaries, marriage alliances, opinions, murder and sway schemes, partition succession, vassal revolts,
 title creation, decisions (feasts, pilgrimages, tournaments, cathedrals, crusades, emergency taxes),
-about thirty random events, save/load, touch controls.
+about thirty random events, save/load, touch controls, an alerts bar, a first-steps guide and sound cues.
+
+- **Council:** appoint a chancellor, marshal, steward, spymaster and court chaplain from your court, spouse
+  and vassals; their skills speed claims, raise levies and battle strength, add income, power schemes and piety.
+- **Buildings:** castles, markets, temples and barracks in each county, three levels each, built over months.
+- **Armies on the map:** banners with troop counts at each war's front, and markers where battles were fought.
+- **Family tree** for any character, and a ledger of your house, your line of rulers and the great powers.
+
+The generated world is cached on the device after the first launch, so later launches open in a second or two.
 
 ## Play
 
-**In a browser:** https://spagz11.github.io/crowns-and-swords/ (GitHub Pages; see below if it isn't live yet).
+**In a browser:** https://spagz11.github.io/Crowns-and-swords/ (GitHub Pages; see below if it isn't live yet).
 Or download `index.html` and open it — it is a single self-contained file.
 
 **As an app on your phone's Home Screen:** open the link above in Safari (iPhone/iPad) or Chrome (Android),
@@ -77,6 +85,7 @@ a historical choice (a new title, independence, a change of faith, a call to cru
 | `src/timeline.js` | The historical timeline 1066–1453 and the real death dates of 1066's characters |
 | `src/politics.js` | Scenario loader, elections (republics, conclave, imperial), tampering, decisions |
 | `src/chronicle.js` | The history engine that runs the timeline, crusades, new states, the Black Death |
+| `src/features.js` | Council and buildings |
 | `src/save.js` | Saving and loading (IndexedDB) |
 | `public/` | App manifest, service worker and icons |
 | `src/world.js` | Parchment texture painting and procedural county generation on real coastlines |

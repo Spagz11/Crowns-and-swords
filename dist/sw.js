@@ -1,4 +1,4 @@
-// Offline cache for Crowns and Swords. The build replaces deb966fe1c so each release refreshes the cache.
+// Offline cache for Crowns and Swords. The build replaces c2cd4a52a4 so each release refreshes the cache.
 const CACHE = 'crowns-VERSION';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

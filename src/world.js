@@ -18,24 +18,48 @@ const COL = {
 
 const nextFrame = () => new Promise(r => setTimeout(r, 0));
 
+const TIMING = [];
+const mark = (label, t0) => TIMING.push([label, Math.round(performance.now() - t0)]);
+// The generated world is the same for every launch of the same version, so it is kept on the device
+// after the first launch (IndexedDB): later launches skip the expensive drawing.
+async function loadWorldCache() {
+  try {
+    const c = await storeGet('world');
+    if (!c || c.hash !== (typeof WORLD_HASH === 'string' ? WORLD_HASH : '')) return false;
+    WORLD.hi = c.hi; WORLD.lo = c.lo; WORLD.landMask = c.mask;
+    WORLD.provinces = c.provinces;
+    WORLD.grid = { w: GRID.w, h: GRID.h, prov: c.prov, edge: c.edge, edgeList: c.edgeList, realmEdge: new Uint8Array(GRID.w * GRID.h) };
+    return true;
+  } catch (e) { return false; }
+}
+function saveWorldCache(snapshot) {
+  if (typeof WORLD_HASH !== 'string' || !window.indexedDB) return;
+  try { storeSet('world', snapshot).catch(() => {}); } catch (e) {}
+}
 async function buildWorld(topo, progress) {
-  const land = topojson.feature(topo, topo.objects.land);
+  let t = performance.now();
+  if (await loadWorldCache()) { mark('cached world', t); progress('Opening the atlas…'); await nextFrame(); return; }
+  const land = topojson.feature(topo, topo.objects.land); mark('topojson', t); t = performance.now();
   progress('Unrolling the parchment…');
   await nextFrame();
-  WORLD.lo = paintTexture(land, LO.lon0, LO.lat1, LO.ppd, LO.w, LO.h, false);
+  t = performance.now(); WORLD.lo = paintTexture(land, LO.lon0, LO.lat1, LO.ppd, LO.w, LO.h, false); mark('lo texture', t);
   progress('Inking coastlines and rivers…');
   await nextFrame();
   // land mask at grid resolution (needed for glyph placement too)
-  const mask = rasterLand(land, GRID.lon0, GRID.lat1, GRID.ppd, GRID.w, GRID.h);
+  t = performance.now(); const mask = rasterLand(land, GRID.lon0, GRID.lat1, GRID.ppd, GRID.w, GRID.h); mark('mask', t);
   WORLD.landMask = mask;
-  WORLD.hi = paintTexture(land, HI.lon0, HI.lat1, HI.ppd, HI.w, HI.h, true, mask);
+  t = performance.now(); WORLD.hi = paintTexture(land, HI.lon0, HI.lat1, HI.ppd, HI.w, HI.h, true, mask); mark('hi texture', t);
   progress('Surveying the counties…');
   await nextFrame();
-  buildProvinces(mask);
+  t = performance.now(); buildProvinces(mask); mark('provinces', t);
+  const g = WORLD.grid;
+  WORLD.cacheSnapshot = { hash: typeof WORLD_HASH === 'string' ? WORLD_HASH : '', hi: WORLD.hi, lo: WORLD.lo, mask, prov: g.prov, edge: g.edge, edgeList: g.edgeList, provinces: JSON.parse(JSON.stringify(WORLD.provinces)) };
   progress('Naming the lands…');
   await nextFrame();
 }
 
+// Project the coastline once and reuse it as a native Path2D for every fill, stroke and clip.
+function landPath(land, lon0, lat1, ppd) { return new Path2D(d3.geoPath(makeProjection(lon0, lat1, ppd))(land) || ''); }
 function makeProjection(lon0, lat1, ppd) {
   return d3.geoEquirectangular().scale(ppd * 180 / Math.PI).translate([-lon0 * ppd, lat1 * ppd]).precision(0.2);
 }
@@ -43,8 +67,7 @@ function makeProjection(lon0, lat1, ppd) {
 function rasterLand(land, lon0, lat1, ppd, w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const ctx = c.getContext('2d');
-  const path = d3.geoPath(makeProjection(lon0, lat1, ppd), ctx);
-  ctx.fillStyle = '#000'; ctx.beginPath(); path(land); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.fill(landPath(land, lon0, lat1, ppd));
   const d = ctx.getImageData(0, 0, w, h).data;
   const m = new Uint8Array(w * h);
   for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 110 ? 1 : 0;
@@ -61,8 +84,7 @@ function isLandGrid(mask, lat, lon) {
 function paintTexture(land, lon0, lat1, ppd, w, h, detailed, mask) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const ctx = c.getContext('2d');
-  const proj = makeProjection(lon0, lat1, ppd);
-  const path = d3.geoPath(proj, ctx);
+  const LP = landPath(land, lon0, lat1, ppd);
   const k = ppd / 20; // stroke scale
   const X = lon => (lon - lon0) * ppd, Y = lat => (lat1 - lat) * ppd;
 
@@ -71,7 +93,7 @@ function paintTexture(land, lon0, lat1, ppd, w, h, detailed, mask) {
   ctx.lineJoin = 'round';
   for (const [lw, a] of [[22, 0.05], [14, 0.07], [8, 0.08], [4, 0.10]]) {
     ctx.strokeStyle = `rgba(60,105,92,${a})`; ctx.lineWidth = lw * k;
-    ctx.beginPath(); path(land); ctx.stroke();
+    ctx.stroke(LP);
   }
   // graticule
   ctx.strokeStyle = 'rgba(90,80,55,0.13)'; ctx.lineWidth = Math.max(0.7, 1.1 * k);
@@ -80,11 +102,11 @@ function paintTexture(land, lon0, lat1, ppd, w, h, detailed, mask) {
   for (let la = -75; la <= 75; la += 15) { ctx.moveTo(X(-180), Y(la)); ctx.lineTo(X(180), Y(la)); }
   ctx.stroke();
   // land
-  ctx.fillStyle = `rgb(${COL.land})`; ctx.beginPath(); path(land); ctx.fill();
+  ctx.fillStyle = `rgb(${COL.land})`; ctx.fill(LP);
   // inner sepia rim
-  ctx.save(); ctx.beginPath(); path(land); ctx.clip();
-  ctx.strokeStyle = 'rgba(165,120,62,0.22)'; ctx.lineWidth = 9 * k; ctx.beginPath(); path(land); ctx.stroke();
-  ctx.strokeStyle = 'rgba(165,120,62,0.18)'; ctx.lineWidth = 4 * k; ctx.beginPath(); path(land); ctx.stroke();
+  ctx.save(); ctx.clip(LP);
+  ctx.strokeStyle = 'rgba(165,120,62,0.22)'; ctx.lineWidth = 9 * k; ctx.stroke(LP);
+  ctx.strokeStyle = 'rgba(165,120,62,0.18)'; ctx.lineWidth = 4 * k; ctx.stroke(LP);
   // rivers
   if (detailed) {
     ctx.strokeStyle = COL.river; ctx.lineCap = 'round';
@@ -114,26 +136,38 @@ function paintTexture(land, lon0, lat1, ppd, w, h, detailed, mask) {
   ctx.beginPath(); ctx.moveTo(X(-180), Y(66.56)); ctx.lineTo(X(180), Y(66.56)); ctx.stroke();
   ctx.restore();
   // coastline ink
-  ctx.strokeStyle = COL.ink; ctx.lineWidth = Math.max(0.8, 1.25 * k); ctx.beginPath(); path(land); ctx.stroke();
+  ctx.strokeStyle = COL.ink; ctx.lineWidth = Math.max(0.8, 1.25 * k); ctx.stroke(LP);
 
-  if (detailed) paintGlyphs(ctx, lon0, lat1, ppd, mask);
+  let tg = performance.now(); if (detailed) { paintGlyphs(ctx, lon0, lat1, ppd, mask); mark('  glyphs', tg); }
   paintLabels(ctx, X, Y, ppd, detailed);
-  // paper grain pass
-  const img = ctx.getImageData(0, 0, w, h);
-  const d = img.data;
-  const tile = paperTile();
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      const n1 = tile[((y >> 3) & 255) * 256 + ((x >> 3) & 255)];
-      const n2 = tile[((y + 77) & 255) * 256 + ((x + 31) & 255)];
-      const f = 0.93 + n1 * 0.1 + (n2 - 0.5) * 0.05;
-      d[i] = Math.min(255, d[i] * f + 3); d[i + 1] = Math.min(255, d[i + 1] * f); d[i + 2] = Math.min(255, d[i + 2] * (f - 0.02));
-    }
-  }
+  // paper grain: two noise patterns blended natively (multiply), blotches and fine grain
+  tg = performance.now();
+  ctx.save(); ctx.globalCompositeOperation = 'multiply';
+  const [blotch, grain] = paperCanvases();
+  ctx.fillStyle = ctx.createPattern(blotch, 'repeat'); ctx.setTransform(8, 0, 0, 8, 0, 0); ctx.fillRect(0, 0, w / 8 + 1, h / 8 + 1);
+  ctx.fillStyle = ctx.createPattern(grain, 'repeat'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+  mark('  paper blend ' + w, tg); tg = performance.now();
+  const d = ctx.getImageData(0, 0, w, h).data;
+  mark('  readback ' + w, tg);
   return { w, h, lon0, lat1, ppd, data: new Uint32Array(d.buffer) };
 }
 
+let _paperC = null;
+function paperCanvases() {
+  if (_paperC) return _paperC;
+  const tile = paperTile();
+  _paperC = [0, 1].map(kind => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); const im = x.createImageData(256, 256);
+    for (let i = 0; i < 65536; i++) {
+      const y = i >> 8, xx = i & 255;
+      const f = kind === 0 ? 0.93 + tile[i] * 0.07 : 0.97 + (tile[((y + 77) & 255) * 256 + ((xx + 31) & 255)]) * 0.03;
+      im.data[i * 4] = 255 * Math.min(1, f + 0.012); im.data[i * 4 + 1] = 255 * f; im.data[i * 4 + 2] = 255 * (f - 0.02); im.data[i * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0); return c;
+  });
+  return _paperC;
+}
 let _paper = null;
 function paperTile() {
   if (_paper) return _paper;
@@ -255,6 +289,11 @@ function buildProvinces(mask) {
   const x0 = Math.floor((R.lon0 - GRID.lon0) * ppd), x1 = Math.ceil((R.lon1 - GRID.lon0) * ppd);
   const y0 = Math.floor((GRID.lat1 - R.lat1) * ppd), y1 = Math.ceil((GRID.lat1 - R.lat0) * ppd);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (mask[i]) prov[i] = -2; }
+  // the border wobble, sampled from a precomputed 0.25° lattice instead of a million fbm calls
+  const NS = 4, nW = Math.ceil((R.lon1 - R.lon0) * NS) + 3, nH = Math.ceil((R.lat1 - R.lat0) * NS) + 3;
+  const nA = new Float32Array(nW * nH), nB = new Float32Array(nW * nH);
+  for (let j = 0; j < nH; j++) for (let i = 0; i < nW; i++) { const lo = R.lon0 + i / NS, la = R.lat0 + j / NS; nA[j * nW + i] = fbm(lo * 0.9, la * 0.9, 2); nB[j * nW + i] = fbm(lo * 0.9 + 31.7, la * 0.9 + 17.3, 2); }
+  const lerpN = (arr, lon, lat) => { const fx = (lon - R.lon0) * NS, fy = (lat - R.lat0) * NS; const i = Math.max(0, Math.min(nW - 2, fx | 0)), j = Math.max(0, Math.min(nH - 2, fy | 0)); const u = fx - i, v = fy - j, a = arr[j * nW + i], b = arr[j * nW + i + 1], c = arr[(j + 1) * nW + i], d = arr[(j + 1) * nW + i + 1]; return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
   for (let y = y0; y < y1; y++) {
     const lat = GRID.lat1 - (y + 0.5) / ppd;
     const cl = Math.cos(lat * Math.PI / 180);
@@ -262,8 +301,8 @@ function buildProvinces(mask) {
       const i = y * W + x;
       if (!mask[i]) continue;
       const lon = GRID.lon0 + (x + 0.5) / ppd;
-      const wl = lat + (fbm(lon * 0.9, lat * 0.9, 2) - 0.5) * 1.3;
-      const wn = lon + (fbm(lon * 0.9 + 31.7, lat * 0.9 + 17.3, 2) - 0.5) * 1.3 / cl;
+      const wl = lat + (lerpN(nA, lon, lat) - 0.5) * 1.3;
+      const wn = lon + (lerpN(nB, lon, lat) - 0.5) * 1.3 / cl;
       let best = -1, bd = 1e9;
       for (let r = 1; r <= 3 && best < 0; r++) {
         const bla = Math.floor(wl / BS), blo = Math.floor(wn / BS);
@@ -299,7 +338,7 @@ function buildProvinces(mask) {
     const p = P[id]; p.cells++;
     const y = Math.floor(i / W), x = i % W;
     p.slat += GRID.lat1 - (y + 0.5) / ppd; p.slon += GRID.lon0 + (x + 0.5) / ppd;
-    if (((x * 7 + y * 13) % 5) === 0) { const t = terrainAt(GRID.lat1 - (y + 0.5) / ppd, GRID.lon0 + (x + 0.5) / ppd); p.terrainVotes[t] = (p.terrainVotes[t] || 0) + 1; }
+    if (((x * 7 + y * 13) % 17) === 0) { const t = terrainAt(GRID.lat1 - (y + 0.5) / ppd, GRID.lon0 + (x + 0.5) / ppd); p.terrainVotes[t] = (p.terrainVotes[t] || 0) + 1; }
   }
   // drop tiny remnants (isolated islets): mark as incognita
   for (const p of P) { p.clat = p.slat / p.cells; p.clon = p.slon / p.cells; p.bestD = 1e9; }

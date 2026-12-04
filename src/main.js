@@ -13,13 +13,15 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   const msg = t => { document.getElementById('loadmsg').textContent = t; };
   try {
     await buildWorld(LAND_TOPO, msg);
-    initHistory((Date.now() % 100000) + 1);
+    { const t = performance.now(); initHistory((Date.now() % 100000) + 1); mark('history', t); }
     initRenderer();
     rebuildOverlay();
     initUI();
     renderHUD();
     showStartList();
     document.getElementById('loading').classList.add('gone');
+    if (WORLD.cacheSnapshot) { const snap = WORLD.cacheSnapshot; WORLD.cacheSnapshot = null; setTimeout(() => saveWorldCache(snap), 1500); }
+    window.TIMING = TIMING;
     setTimeout(() => document.getElementById('loading').remove(), 900);
   } catch (e) {
     console.error(e); msg('Error: ' + e.message);

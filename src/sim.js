@@ -165,8 +165,9 @@ function refreshRealms() {
     G.realmOf[p.id] = t.id;
     if (!G.realms.has(t.id)) G.realms.set(t.id, { id: t.id, provs: [], levyMax: 0, income: 0 });
     const R = G.realms.get(t.id); R.provs.push(p.id);
-    let h = C(p.holder), g = 0; G.levyMax.set(h.id, (G.levyMax.get(h.id) || 0) + p.dev * 55 * (h.gov === 'republic' ? 1.8 : 1)); // republics hire mercenaries
-    while (h.liege >= 0 && g++ < 10) { h = C(h.liege); G.levyMax.set(h.id, (G.levyMax.get(h.id) || 0) + p.dev * 33); }
+    const lm = levyMult(p);
+    let h = C(p.holder), g = 0; G.levyMax.set(h.id, (G.levyMax.get(h.id) || 0) + p.dev * 55 * lm * (h.gov === 'republic' ? 1.8 : 1)); // republics hire mercenaries
+    while (h.liege >= 0 && g++ < 10) { h = C(h.liege); G.levyMax.set(h.id, (G.levyMax.get(h.id) || 0) + p.dev * 33 * lm); }
   }
   G.vassalsOf = new Map(); G.keyHolder = new Map();
   for (const c of G.chars) {
@@ -176,7 +177,7 @@ function refreshRealms() {
     if (c.bonusLevy) { G.levyMax.set(c.id, (G.levyMax.get(c.id) || 0) + c.bonusLevy); const t = topOf(c); if (t.id !== c.id) G.levyMax.set(t.id, (G.levyMax.get(t.id) || 0) + c.bonusLevy * 0.6); }
     for (const k of c.hkeys || []) { const cur = G.keyHolder.get(k); if (cur == null || (C(cur).liege >= 0 && c.liege < 0)) G.keyHolder.set(k, c.id); }
   }
-  for (const [id, R] of G.realms) R.levyMax = Math.round(G.levyMax.get(id) || 0);
+  for (const [id, R] of G.realms) { G.levyMax.set(id, (G.levyMax.get(id) || 0) * (1 + councilSkill(C(id), 'marshal') * 0.015)); R.levyMax = Math.round(G.levyMax.get(id) || 0); }
   for (const [id, R] of G.realms) {
     let la = 0, lo = 0; for (const p of R.provs) { la += prov[p].lat; lo += prov[p].lon; }
     la /= R.provs.length; lo /= R.provs.length;
@@ -233,6 +234,8 @@ function opinion(a, b) {
     const over = b.holdings.length - demesneLimit(b); if (over > 0) add(-5 * over, 'Liege hoards land');
   }
   add(Math.round(stat(b, 'dip') / 2), 'Diplomacy');
+  if (a.liege === b.id) add(Math.floor(councilSkill(b, 'chancellor') / 3), "Liege's chancellor");
+  if (b.council && a.host === b.id || a.liege === b.id) { for (const k in b.council || {}) if (b.council[k] === a.id) { add(10, 'Sits on the council'); break; } }
   if (has(b, 'cruel')) add(-5, 'Cruel');
   if (G.wars.some(w => sideOf(w, topOf(a).id) && sideOf(w, topOf(b).id) && sideOf(w, topOf(a).id) !== sideOf(w, topOf(b).id))) add(-40, 'At war');
   for (const m of a.opm) if (m.t === b.id && m.until > now()) add(m.v, m.lbl);
@@ -417,6 +420,8 @@ function tick() {
   // levy regen
   for (const [id, mx] of G.levyMax) { const c = C(id); if (!alive(c)) continue; c.levy = Math.min(mx, c.levy + mx * (atWar(id) ? 0.012 : 0.05)); }
   histTick();
+  buildingTick();
+  if (G.t % 12 === 6) for (const [id] of G.realms) { const r = C(id); if (r.id !== G.player || !r.council) autoCouncil(r); }
   if (G.t % 12 === 0) for (const c of G.chars) if (c.bonusLevy && alive(c)) { c.bonusLevy = Math.round(c.bonusLevy * 0.96); if (c.bonusLevy < 200) c.bonusLevy = 0; }
   if (G.dirty) refreshRealms();
   playerEvents();
@@ -425,9 +430,9 @@ function tick() {
 
 function income(c) {
   let g = 0; const over = Math.max(0, c.holdings.length - demesneLimit(c));
-  const sorted = c.holdings.map(p => P()[p].dev).sort((a, b) => b - a);
+  const sorted = c.holdings.map(p => P()[p].dev * (1 + 0.15 * bld(P()[p], 'market'))).sort((a, b) => b - a);
   sorted.forEach((d, i) => g += d * 0.1 * (i >= sorted.length - over ? 0.4 : 1));
-  g *= 1 + stat(c, 'stw') * 0.035;
+  g *= 1 + stat(c, 'stw') * 0.035 + councilSkill(c, 'steward') * 0.015;
   if (has(c, 'greedy')) g *= 1.15; if (has(c, 'generous')) g *= 0.9;
   if (c.gov === 'republic') g *= 1.6; // trade
   return g;
@@ -439,7 +444,8 @@ function economy(c) {
   if (c.mercs) g -= c.mercs * 0.003;
   c.gold += g;
   c.prestige += (c.tier >= 0 ? TIERS[c.tier].prestige : 0) * (c.liege < 0 ? 1 : 0.5) + stat(c, 'dip') * 0.03;
-  c.piety += 0.25 + stat(c, 'lrn') * 0.03 + (has(c, 'zealous') ? 0.5 : 0) - (has(c, 'cynical') ? 0.2 : 0);
+  c.piety += 0.25 + stat(c, 'lrn') * 0.03 + (has(c, 'zealous') ? 0.5 : 0) - (has(c, 'cynical') ? 0.2 : 0) + councilSkill(c, 'chaplain') * 0.03;
+  for (const pid of c.holdings) c.piety += 0.15 * bld(P()[pid], 'temple');
   if (c.gold < -50 && c.id !== G.player) { c.levy *= 0.97; }
 }
 
@@ -572,12 +578,12 @@ function claimTick(c) {
   if (chance(0.82)) { if (!c.claims.includes(j.prov)) c.claims.push(j.prov); if (c.id === G.player) addLog(`Your chancellor has fabricated a claim on ${p.name}.`, [], 'good', true); }
   else if (c.id === G.player) addLog(`Your chancellor's forgeries on ${p.name} were exposed. The claim failed.`, [], 'bad', true);
 }
-function claimMonths(c) { return Math.max(4, 14 - Math.round((stat(c, 'dip') + stat(c, 'lrn')) / 4)); }
+function claimMonths(c) { return Math.max(3, 14 - Math.round((stat(c, 'dip') + stat(c, 'lrn')) / 4) - Math.floor(councilSkill(c, 'chancellor') / 4)); }
 function startClaim(c, pid) { const cost = 35; if (c.gold < cost) return false; c.gold -= cost; c.claimJob = { prov: pid, left: claimMonths(c), total: claimMonths(c) }; return true; }
 
 function schemePower(c, t, type) {
   const base = type === 'murder' ? 3 : 5;
-  return Math.max(1, base + stat(c, type === 'murder' ? 'int' : 'dip') * 0.7 - stat(t, 'int') * 0.3);
+  return Math.max(1, base + stat(c, type === 'murder' ? 'int' : 'dip') * 0.7 - stat(t, 'int') * 0.3 + councilSkill(c, 'spymaster') * 0.15 - councilSkill(t, 'spymaster') * 0.1);
 }
 function startScheme(c, t, type) { c.scheme = { type, target: t.id, progress: 0 }; }
 function schemeSuccess(c, t) { return clamp(0.4 + (stat(c, 'int') - stat(t, 'int')) * 0.03, 0.1, 0.9); }
@@ -586,7 +592,7 @@ function schemeTick(c) {
   const t = C(s.target);
   if (!alive(t)) { c.scheme = null; return; }
   s.progress += schemePower(c, t, s.type);
-  if (s.type === 'murder' && chance(clamp(0.025 - stat(c, 'int') * 0.001 + stat(t, 'int') * 0.0008, 0.004, 0.05))) {
+  if (s.type === 'murder' && chance(clamp(0.025 - stat(c, 'int') * 0.001 + stat(t, 'int') * 0.0008 + councilSkill(t, 'spymaster') * 0.0009, 0.004, 0.06))) {
     c.scheme = null; c.prestige -= 80;
     addOpm(t, c, -60, 'Plotted my murder', 240);
     for (const f of closeFamily(t)) addOpm(f, c, -30, 'Plotted against family', 120);
@@ -684,8 +690,8 @@ function warTick(w) {
   const lead = side => side === 'att' ? A : D;
   // battle
   if (sa > 80 && sd > 80 && chance(0.33)) {
-    const pa = sa * (1 + stat(A, 'mar') * 0.04) * (0.7 + rand() * 0.6);
-    const pd = sd * (1 + stat(D, 'mar') * 0.04) * (0.7 + rand() * 0.6) * 1.08;
+    const pa = sa * (1 + stat(A, 'mar') * 0.04 + councilSkill(A, 'marshal') * 0.01) * (0.7 + rand() * 0.6);
+    const pd = sd * (1 + stat(D, 'mar') * 0.04 + councilSkill(D, 'marshal') * 0.01) * (0.7 + rand() * 0.6) * 1.08;
     const win = pa > pd ? 'att' : 'def', lose = win === 'att' ? 'def' : 'att';
     const ratio = Math.max(pa, pd) / Math.max(1, Math.min(pa, pd));
     const lossL = clamp(0.22 + 0.12 * ratio, 0.2, 0.6), lossW = 0.06 + rand() * 0.08;
@@ -695,7 +701,9 @@ function warTick(w) {
     const pts = clamp(Math.round(10 + 8 * ratio), 10, 35);
     w.battle = clamp(w.battle + (win === 'att' ? pts : -pts), -60, 60);
     const fronts = sideProvs(w, lose);
-    const where = fronts.length ? P()[pick(fronts)].name : 'the border';
+    const wpid = fronts.length ? pick(fronts) : -1;
+    const where = wpid >= 0 ? P()[wpid].name : 'the border';
+    if (wpid >= 0) w.lastBattle = { pid: wpid, t: now(), win };
     const bname = `Battle of ${where}`;
     w.events.unshift(`${dateStr(now())}: ${bname} — ${lead(win).name} victorious (${Math.round(killed[lose])} enemy fell).`);
     lead(win).prestige += 15;
@@ -719,8 +727,9 @@ function warTick(w) {
     }
     if (!cands.length) continue;
     const target = P()[cands[0]];
+    (w.front = w.front || {})[side] = target.id;
     const hd = target.holder >= 0 ? C(target.holder) : null;
-    const months = (2 + target.dev / 3) * TERRAIN[target.terrain].def * (hd && hd.capital === target.id && (hd.gov === 'republic' || hd.gov === 'theocracy') ? 2 : 1);
+    const months = (2 + target.dev / 3) * TERRAIN[target.terrain].def * siegeMult(target) * (hd && hd.capital === target.id && (hd.gov === 'republic' || hd.gov === 'theocracy') ? 2 : 1);
     target.siege += clamp(mine / Math.max(1, theirs + 200), 0.3, 2) / months;
     if (target.siege >= 1) {
       target.siege = 0; target.occupier = lead(side).id;
@@ -877,7 +886,7 @@ function aiRuler(c) {
     if (c.gold > settleCost(p) + 30) { c.gold -= settleCost(p); settle(c, p); return; }
   }
   // develop
-  if (c.gold > 350 && !atWar(c.id) && chance(0.2)) { const p = c.holdings.sort((a, b) => P()[b].dev - P()[a].dev)[0]; if (P()[p].dev < 20) { c.gold -= developCost(p); P()[p].dev++; } }
+  if (c.gold > 260 && !atWar(c.id) && chance(0.15)) { if (!aiBuild(c)) { const p = c.holdings.slice().sort((a, b) => P()[b].dev - P()[a].dev)[0]; if (P()[p].dev < 20 && c.gold > developCost(p) + 150) { c.gold -= developCost(p); P()[p].dev++; } } }
   // murder scheme (rare, deceitful/ambitious only)
   if (!c.scheme && (has(c, 'deceitful') || has(c, 'cruel')) && has(c, 'ambitious') && chance(0.01)) {
     const nb = neighborsOfRealm(c.id).map(C).filter(x => op(c, x) < -20);

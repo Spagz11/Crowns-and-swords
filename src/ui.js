@@ -147,7 +147,7 @@ function renderPanel() {
   if (!UI.panel) return;
   const el = $('#panel .body'); const sc = el.scrollTop;
   const { kind, id } = UI.panel;
-  el.innerHTML = kind === 'char' ? charPanel(C(id)) : kind === 'prov' ? provPanel(P()[id]) : kind === 'war' ? warPanel(G.wars.find(w => w.id === id)) : kind === 'ledger' ? ledgerPanel() : kind === 'decisions' ? decisionsPanel() : '';
+  el.innerHTML = kind === 'char' ? charPanel(C(id)) : kind === 'prov' ? provPanel(P()[id]) : kind === 'war' ? warPanel(G.wars.find(w => w.id === id)) : kind === 'ledger' ? ledgerPanel() : kind === 'decisions' ? decisionsPanel() : kind === 'council' ? councilPanel() : kind === 'tree' ? treePanel(C(id)) : '';
   el.scrollTop = sc;
 }
 function refreshUI() {
@@ -189,7 +189,7 @@ function charPanel(c) {
     const wars = G.wars.filter(w => sideOf(w, c.id)); if (wars.length) h += `<div class="sec">Wars</div>${wars.map(w => `<div class="li link" data-war="${w.id}">⚔ ${w.name} (${C(w.att).name} vs ${C(w.def).name})</div>`).join('')}`;
   }
   // family
-  h += `<div class="sec">Family</div><div class="fam">`;
+  h += `<div class="sec">Family <span class="sec-link" data-act="tree" data-id="${c.id}">family tree ›</span></div><div class="fam">`;
   h += `<div><span>Spouse</span>${c.spouse != null ? charChip(c.spouse) : '<span class="muted">Unmarried</span>'}</div>`;
   h += `<div><span>Father</span>${charChip(c.father)}</div><div><span>Mother</span>${charChip(c.mother)}</div>`;
   const ch = kids(c); if (ch.length) h += `<div><span>Children</span><div class="chips">${ch.map(k => charChip(k.id, alive(k) ? ` (${age(k)})` : ' †')).join('')}</div></div>`;
@@ -221,6 +221,7 @@ function actionsFor(c) {
     if (pc.spouse == null && age(pc) >= 16 && !pc.celibate) acts.push(btn('findspouse', 'Find a Spouse'));
     acts.push(btn('ledger', 'Realm Ledger'));
     acts.push(`<button data-act="decisions" data-id="${pc.id}">Decisions</button>`);
+    if (isRuler(pc)) acts.push(`<button data-act="council" data-id="${pc.id}">Council</button>`);
   } else {
     const myCourt = c.host === pc.id && !isRuler(c);
     if (myCourt) {
@@ -256,6 +257,7 @@ function provPanel(p) {
     if (t.id !== hd.id) h += `<div class="sec">Realm</div><div class="li">${charChip(t.id)} <span class="muted">${realmTitle(t)}</span></div>`;
     else h += `<div class="muted" style="margin:4px 0">${realmTitle(t)}</div>`;
   } else h += `<div class="sec">Free Lands</div><p class="muted">No lord rules here. Tribes and villages govern themselves. Any adjacent realm may settle it.</p>`;
+  h += buildingsHTML(p, pc);
   if (pc) {
     const acts = [];
     const pt = topOf(pc);
@@ -431,6 +433,9 @@ function doAction(act, id) {
     case 'proclaim': proclaim(pc); break;
     case 'ledger': openPanel('ledger'); return;
     case 'decisions': openPanel('decisions'); return;
+    case 'council': openPanel('council'); return;
+    case 'tree': openPanel('tree', id); return;
+    case 'build': { const [pid, k] = UI.buildArg; startBuild(pc, P()[pid], k); addLog(`Work begins on a ${BUILDINGS[k].name.toLowerCase()} in ${P()[pid].name}.`, [], 'info'); break; }
     case 'findspouse': findSpouse(C(id)); return;
     case 'marry': pickMarriage(C(id)); return;
     case 'grant': pickGrant(C(id)); return;
@@ -482,6 +487,7 @@ function selectStart(c) {
 function clearPick() { UI.pick = null; $('#pickbar').classList.add('hidden'); }
 function startAs(c) {
   G.started = true; G.player = c.id; G.playerDyn = c.dyn; UI.chooseMode = false;
+  autoCouncil(c);
   G.stats = { from: G.t, rulers: [{ id: c.id, from: G.t }], peak: G.realms.get(topOf(c).id)?.provs.length || 0, won: 0, lost: 0, white: 0 };
   clearPick(); $('#start').classList.add('hidden');
   setTimeout(showFirstSteps, 1200);
@@ -540,7 +546,7 @@ function dblAt(x, y) { const ll = screenToLatLon(x, y); if (ll) flyTo(ll.lat, ll
 
 function initUI() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-tamper],[data-char],[data-prov],[data-war],[data-act],[data-speed],[data-evopt],[data-close],[data-marry],[data-cb],[data-grant],[data-mode],[data-fly],#btn-ledger,#btn-globe,#btn-help,#btn-dec,[data-dec],[data-menu],[data-pick],[data-pickinfo],[data-pickclose],[data-startmin],[data-starttab],[data-alert],[data-snd],.go,.closex');
+    const t = e.target.closest('[data-tamper],[data-char],[data-prov],[data-war],[data-act],[data-speed],[data-evopt],[data-close],[data-marry],[data-cb],[data-grant],[data-mode],[data-fly],#btn-ledger,#btn-globe,#btn-help,#btn-dec,[data-dec],[data-menu],[data-pick],[data-pickinfo],[data-pickclose],[data-startmin],[data-starttab],[data-alert],[data-snd],[data-build],[data-appoint],[data-seat],.go,.closex');
     if (!t) return;
     if (t.dataset.speed != null) { setSpeed(+t.dataset.speed); return; }
     if (t.dataset.pick) { selectStart(C(+t.dataset.pick)); return; }
@@ -549,6 +555,9 @@ function initUI() {
     if (t.dataset.startmin != null) { $('#start').classList.add('min'); return; }
     if (t.dataset.starttab != null) { $('#start').classList.remove('min'); return; }
     if (t.dataset.alert) { runAlert(t.dataset.alert); return; }
+    if (t.dataset.build) { const [pid, k] = t.dataset.build.split(':'); UI.buildArg = [+pid, k]; doAction('build', 0); return; }
+    if (t.dataset.seat) { pickCouncillor(t.dataset.seat); return; }
+    if (t.dataset.appoint) { const [seat, id] = t.dataset.appoint.split(':'); appoint(playerChar(), seat, C(+id)); closeModal(); G.dirty = true; refreshRealms(); refreshUI(); showToast(`${C(+id).name} is now your ${COUNCIL[seat].name}.`, 'good'); return; }
     if (t.dataset.snd != null) { setSound(!SND.on); showMenu(); return; }
     if (t.dataset.mode) { VIEW.mode = t.dataset.mode; document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === VIEW.mode)); rebuildOverlay(); return; }
     if (t.dataset.evopt != null) { const ev = UI.currentEvent; const res = ev.options[+t.dataset.evopt].run(); closeModal(); if (res) showToast(res, 'info'); if (G.dirty) refreshRealms(); refreshUI(); return; }
@@ -599,7 +608,7 @@ function gameLoop(ts) {
       UI.acc = 0;
       tick();
       VIEW.dirty = true;
-      if (G.dirty) refreshRealms(); else rebuildOverlay();
+      if (G.dirty) refreshRealms(); VIEW.overlayDirty = true;
       refreshUI();
       if (G.t % 12 === 0) saveGame(true);
     }
@@ -623,6 +632,8 @@ function computeAlerts() {
   const ready = pc.liege < 0 && !atWar(pc.id) ? [...new Set(pc.claims.map(p => G.realmOf[p]).filter(r => r >= 0 && r !== pt.id))] : [];
   if (ready.length) out.push({ id: 'claims', icon: '⚔', tip: `You hold claims you can press against ${ready.map(r => C(r).title).join(', ')}.`, act: () => openPanel('char', ready[0]) });
   for (const w of G.wars) { const sd = sideOf(w, pt.id); if (!sd || (w.att !== pt.id && w.def !== pt.id)) continue; const sc = sd === 'att' ? w.score : -w.score; if (sc >= 75) out.push({ id: 'win' + w.id, icon: '⚑', tip: `You can enforce your demands in the ${w.name} (${sc}%).`, act: () => openPanel('war', w.id) }); else if (sc <= -60) out.push({ id: 'lose' + w.id, icon: '⚑', tip: `You are losing the ${w.name} (${sc}%). Consider peace or mercenaries.`, act: () => openPanel('war', w.id), bad: 1 }); }
+  const vacant = pc.council ? Object.keys(COUNCIL).filter(k => !councillor(pc, k)) : [];
+  if (vacant.length && councilPool(pc).length > 5 - vacant.length) out.push({ id: 'council', icon: '☙', tip: `Your council has ${vacant.length} empty seat${vacant.length > 1 ? 's' : ''}.`, act: () => openPanel('council') });
   if (pc.gold < 0) out.push({ id: 'debt', icon: '¤', tip: 'Your treasury is in debt.', act: () => openPanel('ledger'), bad: 1 });
   if (pc.holdings.length > demesneLimit(pc) + 1) out.push({ id: 'demesne', icon: '▦', tip: 'You hold too many counties yourself. Grant some to courtiers.', act: () => openPanel('ledger') });
   const rp = repOf(pc); if (rp && rp.next != null && rp.next - now() <= 12) out.push({ id: 'elect', icon: '⚖', tip: `An election is due in ${dateStr(rp.next)}.`, act: () => openPanel('ledger') });
@@ -675,4 +686,47 @@ function sfx(kind) {
     bad: [[330, 0, 0.5, 'triangle'], [262, 0.18, 0.7, 'triangle']], war: [[110, 0, 0.5, 'sawtooth', 0.04], [110, 0.25, 0.5, 'sawtooth', 0.04], [147, 0.5, 0.9, 'sawtooth', 0.05]],
     death: [[196, 0, 2.2, 'sine', 0.07], [98, 0, 2.2, 'sine', 0.05]], family: [[880, 0, 0.6, 'sine', 0.04], [1175, 0.1, 0.7, 'sine', 0.04]], hist: [[392, 0, 0.8, 'triangle'], [587, 0.15, 0.9, 'triangle']] }[kind];
   if (cue) for (const [f, at, d, ty, v] of cue) tone(ctx, f, at, d, ty, v);
+}
+
+// ---------------------------------------------------------------- council, buildings, family tree
+function councilPanel() {
+  const pc = playerChar(); autoCouncilIfEmpty(pc);
+  let h = `<div class="pv-head"><div class="pv-name">Your Council</div><div class="ch-sub">Each councillor's skill strengthens part of your realm. Courtiers, your spouse and your vassals can serve.</div></div>`;
+  for (const [seat, S] of Object.entries(COUNCIL)) {
+    const x = councillor(pc, seat), sk = x ? stat(x, S.stat) : 0;
+    const eff = { chancellor: `Claims ${Math.floor(sk / 4)} months faster · vassals +${Math.floor(sk / 3)} opinion`, marshal: `+${(sk * 1.5).toFixed(0)}% levies · +${sk}% in battle`, steward: `+${(sk * 1.5).toFixed(0)}% income`, spymaster: `+${(sk * 0.15).toFixed(1)} scheme power · better at catching plots`, chaplain: `+${(sk * 0.03).toFixed(2)} piety a month` }[seat];
+    h += `<div class="seat"><div class="seat-h">${S.icon} <b>${S.name}</b> <span class="muted">(${STAT_NAMES[S.stat]})</span></div>
+      <div class="seat-b">${x ? charChip(x.id, ` · ${sk}`) : '<span class="neg">Vacant</span>'}<button data-seat="${seat}">${x ? 'Replace' : 'Appoint'}</button></div><div class="muted small">${S.desc} Now: ${eff}.</div></div>`;
+  }
+  return h;
+}
+function autoCouncilIfEmpty(pc) { if (!pc.council) autoCouncil(pc); }
+function pickCouncillor(seat) {
+  const pc = playerChar(), S = COUNCIL[seat];
+  const pool = councilPool(pc).sort((a, b) => stat(b, S.stat) - stat(a, S.stat)).slice(0, 14);
+  modal(`<h2>Appoint a ${S.name}</h2><p>${S.desc} Ranked by ${STAT_NAMES[S.stat]}.</p><div class="mlist">${pool.map(x => `<button data-appoint="${seat}:${x.id}"><span class="mini">${portrait(x, 30)}</span><span>${fullName(x)} (${age(x)})<br><small class="muted">${isRuler(x) ? realmTitle(x) : x.id === pc.spouse ? 'Your spouse' : 'Courtier'}${Object.entries(pc.council || {}).find(([, v]) => v === x.id) ? ' · already on the council' : ''}</small></span><b>${STAT_ICONS[S.stat]} ${stat(x, S.stat)}</b></button>`).join('') || '<p class="muted">No one at your court can serve. Invite or marry more people.</p>'}</div><div class="actions"><button data-close>Cancel</button></div>`);
+}
+function buildingsHTML(p, pc) {
+  if (p.holder < 0) return '';
+  const mine = pc && p.holder === pc.id;
+  let h = `<div class="sec">Buildings</div><div class="blds">`;
+  for (const [k, B] of Object.entries(BUILDINGS)) {
+    const lv = bld(p, k);
+    h += `<div class="bld"><span class="bi">${B.icon}</span><span class="bn">${B.name} <span class="pips">${'●'.repeat(lv)}${'○'.repeat(B.max - lv)}</span><br><small class="muted">${B.desc}</small></span>${mine && lv < B.max && !p.build ? `<button data-build="${p.id}:${k}" ${pc.gold >= buildCost(p, k) ? '' : 'disabled'} data-tip="${buildMonths(p, k)} months to build">Build ${buildCost(p, k)}¤</button>` : ''}</div>`;
+  }
+  if (p.build) h += `<div class="muted small">Building a ${BUILDINGS[p.build.k].name.toLowerCase()}: ${p.build.left} months left.</div>`;
+  return h + `</div>`;
+}
+function treePanel(c) {
+  if (!c) return '';
+  const node = (x, cls = '') => x ? `<div class="tn ${cls} ${alive(x) ? '' : 'dead'}" data-char="${x.id}"><span class="mini">${portrait(x, 34)}</span><span class="tnn">${x.name}<small>${x.dyn >= 0 ? G.dyns[x.dyn].base : ''} ${alive(x) ? '(' + age(x) + ')' : '† ' + yearOf(x.died)}</small></span></div>` : '<div class="tn empty">?</div>';
+  const row = (label, xs, cls) => xs.length ? `<div class="trow"><div class="tl">${label}</div><div class="tns">${xs.map(x => node(x, cls)).join('')}</div></div>` : '';
+  const par = parents(c), gp = par.flatMap(parents);
+  const kidsC = kids(c), gk = kidsC.flatMap(kids);
+  const sib = siblings(c);
+  let h = `<div class="pv-head"><div class="pv-name">Family of ${c.name}</div><div class="ch-sub">${c.dyn >= 0 ? 'House ' + G.dyns[c.dyn].name : 'Lowborn'} · tap anyone to see them</div></div><div class="tree">`;
+  h += row('Grandparents', gp, 'up') + row('Parents', par, 'up');
+  h += `<div class="trow self"><div class="tl">${c.spouse != null ? 'Couple' : 'Self'}</div><div class="tns">${node(c, 'me')}${c.spouse != null ? '<span class="tamp">⚭</span>' + node(C(c.spouse)) : ''}</div></div>`;
+  h += row('Siblings', sib) + row('Children', kidsC, 'down') + row('Grandchildren', gk.slice(0, 16), 'down');
+  return h + `</div><div class="actions"><button data-char="${c.id}">Back to ${c.name}</button></div>`;
 }
