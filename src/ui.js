@@ -134,6 +134,7 @@ function linkify(text, ids) {
 function onLog() { renderLog(); }
 let toastN = 0;
 function showToast(text, kind) {
+  sfx(kind);
   const d = document.createElement('div'); d.className = 'toast ' + kind; d.innerHTML = text; $('#toasts').prepend(d);
   setTimeout(() => d.classList.add('fade'), 5200); setTimeout(() => d.remove(), 6000);
   while ($('#toasts').children.length > 4) $('#toasts').lastChild.remove();
@@ -149,7 +150,11 @@ function renderPanel() {
   el.innerHTML = kind === 'char' ? charPanel(C(id)) : kind === 'prov' ? provPanel(P()[id]) : kind === 'war' ? warPanel(G.wars.find(w => w.id === id)) : kind === 'ledger' ? ledgerPanel() : kind === 'decisions' ? decisionsPanel() : '';
   el.scrollTop = sc;
 }
-function refreshUI() { renderHUD(); renderWars(); if (UI.panel && !UI.modal) renderPanel(); }
+function refreshUI() {
+  renderHUD(); renderWars(); if (UI.panel && !UI.modal) renderPanel(); renderAlerts();
+  if (G.started && G.stats) { const n = G.realms.get(playerTop().id)?.provs.length || 0; if (n > G.stats.peak) G.stats.peak = n; }
+  $('#paused').classList.toggle('hidden', !(G.started && !G.over && UI.speed === 0 && !UI.modal));
+}
 
 function statRow(c) { return `<div class="stats">${Object.keys(STAT_NAMES).map(k => `<div class="stat" data-tip="<b>${STAT_NAMES[k]}</b>"><span>${STAT_NAMES[k].slice(0, 3).toUpperCase()}</span><b>${stat(c, k)}</b></div>`).join('')}</div>`; }
 
@@ -166,6 +171,7 @@ function charPanel(c) {
     <div class="ch-sub">${CULTURES[c.culture].name} · ${FAITHS[c.faith].name}</div>
     ${c.tier >= 0 && alive(c) ? `<div class="ch-title">${realmTitle(c)}</div>` : ''}
   </div></div>`;
+  if (!G.started && isRuler(c)) h += `<div class="actions"><button class="big" data-act="play" data-id="${c.id}">▶ Play as ${styledName(c)}</button></div>`;
   h += statRow(c);
   h += `<div class="traits">${c.traits.map(traitTag).join('')}${c.cong.map(traitTag).join('')}${eduTag(c)}${!c.adultDone && alive(c) ? '<span class="trait">☘ Child</span>' : ''}</div>`;
   if (pc && !isMe && alive(c)) h += `<div class="opbox"><span data-tip="${esc(opTip(c, pc))}">Opinion of you: <b class="${op(c, pc) >= 0 ? 'pos' : 'neg'}">${sign(op(c, pc))}</b></span><span data-tip="${esc(opTip(pc, c))}">Your opinion: <b>${sign(op(pc, c))}</b></span></div>`;
@@ -309,7 +315,8 @@ function showMenu() {
     ${started ? '<button data-menu="new">Start a new game</button>' : ''}
     <button data-menu="help">How to play</button>
     <div class="sh">Map</div><div class="modes">${[['realms', 'Realms'], ['culture', 'Cultures'], ['faith', 'Faiths'], ['dev', 'Development']].map(([k, n]) => `<button data-mode="${k}" class="${VIEW.mode === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-    <p class="muted small">Your chronicle saves itself each January and whenever you leave the app.</p></div>`);
+    <div class="sh">Settings</div><button data-snd>${SND.on ? '🔊 Sound on' : '🔈 Sound off'}</button>
+    <p class="muted small">Your chronicle saves itself each January and whenever you leave the app. Keys: Space pause · 1–4 speed · G your realm · Esc close · Enter confirm.</p></div>`);
 }
 async function menuAction(a) {
   if (a === 'resume') return closeModal();
@@ -350,6 +357,13 @@ function ledgerPanel() {
   const al = alliesOf(pc); h += `<div class="sec">Allies (by marriage)</div><div class="list">${al.map(a => `<div class="li">${charChip(a.id)}<span class="muted">${realmTitle(a)}</span></div>`).join('') || '<span class="muted">None — marry your kin into other houses.</span>'}</div>`;
   const nb = neighborsOfRealm(t.id).map(C).sort((a, b) => G.realms.get(b.id).provs.length - G.realms.get(a.id).provs.length);
   h += `<div class="sec">Neighbours</div><div class="list">${nb.map(n => `<div class="li">${charChip(n.id)}<span class="muted">⚔ ${fmt(n.levy)}</span></div>`).join('')}</div>`;
+  if (pc.dyn >= 0) {
+    const house = G.chars.filter(x => alive(x) && x.dyn === pc.dyn).sort((a, b) => (isRuler(b) - isRuler(a)) || (b.tier - a.tier) || (a.born - b.born));
+    h += `<div class="sec">House ${G.dyns[pc.dyn].name} (${house.length} living)</div><div class="chips">${house.slice(0, 16).map(x => charChip(x.id, isRuler(x) ? ' ♜' : '')).join('')}${house.length > 16 ? `<span class="muted">and ${house.length - 16} more</span>` : ''}</div>`;
+  }
+  if (G.stats && G.stats.rulers.length) h += `<div class="sec">Your Rulers</div><div class="list">${G.stats.rulers.map((r, i) => { const x = C(r.id), end = G.stats.rulers[i + 1] ? G.stats.rulers[i + 1].from : null; return `<div class="li">${charChip(r.id)}<span class="muted">${yearOf(r.from)}–${end != null ? yearOf(end) : (alive(x) ? 'now' : yearOf(x.died))}</span></div>`; }).join('')}</div>`;
+  const powers = [...G.realms.entries()].sort((a, b) => b[1].provs.length - a[1].provs.length).slice(0, 10);
+  h += `<div class="sec">Great Powers</div><div class="list">${powers.map(([id, Rr], i) => `<div class="li"><span class="rank">${i + 1}.</span>${charChip(id)}<span class="muted">${Rr.provs.length} counties · ⚔ ${fmt(C(id).levy)}</span></div>`).join('')}</div>`;
   h += `<div class="sec">Chronicle</div><div class="chron">${G.log.slice(0, 40).map(l => `<div><span class="lt">${yearOf(l.t)}</span> ${linkify(l.text, l.chars)}</div>`).join('')}</div>`;
   return h;
 }
@@ -375,7 +389,7 @@ function electionHTML(rep) {
 function modal(html, cls = '') { UI.modal = true; const m = $('#modal'); m.className = 'show ' + cls; m.innerHTML = `<div class="mbox">${html}</div>`; }
 function closeModal() { UI.modal = false; $('#modal').className = ''; $('#modal').innerHTML = ''; refreshUI(); }
 function showEvent(ev) {
-  UI.currentEvent = ev;
+  UI.currentEvent = ev; sfx('event');
   modal(`<div class="ev-icon">${ev.icon || '✉'}</div><h2>${ev.title}</h2><p class="ev-text">${ev.text}</p>
     <div class="ev-opts">${ev.options.map((o, i) => `<button data-evopt="${i}"><span>${o.label}</span><small>${o.fx}</small></button>`).join('')}</div>`, 'event');
 }
@@ -442,20 +456,35 @@ function doAction(act, id) {
 
 // ---------------------------------------------------------------- start / choose
 function showStartList() {
-  const row = c => { const R = G.realms.get(c.id); return `<div class="srow" data-char="${c.id}" data-fly="${c.id}"><span class="sw" style="background:${c.color}"></span>${coa(c.dyn, 22)}<div><b>${realmTitle(c)}</b><br><small>${styledName(c)}${c.dyn >= 0 ? ' ' + G.dyns[c.dyn].name : ''}, age ${age(c)} · ${R ? R.provs.length : c.holdings.length} counties</small></div></div>`; };
+  const row = c => { const R = G.realms.get(c.id); return `<div class="srow" data-pick="${c.id}"><span class="sw" style="background:${c.color}"></span>${coa(c.dyn, 22)}<div class="sinfo"><b>${realmTitle(c)}</b><br><small>${styledName(c)}${c.dyn >= 0 ? ' ' + G.dyns[c.dyn].name : ''}, age ${age(c)} · ${R ? R.provs.length : c.holdings.length} counties</small></div><button class="splay" data-act="play" data-id="${c.id}" aria-label="Play as ${esc(styledName(c))}">Play ▸</button></div>`; };
   const feat = FEATURED.map(k => G.byKey[k] != null ? C(G.byKey[k]) : null).filter(c => c && isRuler(c));
   const reps = G.reps.map(r => C(r.holder)).filter(c => c && isRuler(c));
   const flavour = { ENG: 'Harold has just been crowned — but William of Normandy and Harald Hardrada both claim his throne.', NRM: 'A vassal of France with a claim on England. Cross the Channel.', NOR: 'The last great Viking king, with a claim on England.', CAS: 'Ferdinand the Great has split his realm between three sons. Reunite it.', BYZ: 'An ageing emperor, and the Seljuks at the gates of Anatolia.', SEL: 'Alp Arslan, master of Persia, eyes Byzantium.', APU: 'Robert Guiscard and his Normans are carving out the south of Italy.', HUN: 'A boy king, and an ambitious cousin who claims the crown.' };
   savedSummary().then(s => { if (s && !G.started) { const el = document.createElement('div'); el.className = 'continue'; el.innerHTML = `<button class="big" data-menu="load">Continue your chronicle</button><small>${s.name}, ${s.realm} — ${s.year}</small>`; $('#start').prepend(el); } });
-  $('#start').innerHTML = `<h2>January 1066</h2><p>Harold Godwinson has just been crowned King of England. Choose any ruler on the globe — or begin with one of these:</p>
+  $('#start').innerHTML = `<div class="stab" data-starttab>☰ Choose a ruler</div><div class="sclose" data-startmin aria-label="Hide the list" title="Hide the list">✕</div><h2>January 1066</h2><p>Harold Godwinson has just been crowned King of England. Tap any realm on the globe, or pick one below, then press <b>Play</b>.</p>
     <div class="sh">Notable realms</div>${feat.map(c => row(c) + (flavour[Object.keys(G.byKey).find(k => G.byKey[k] === c.id)] ? `<div class="sflav">${flavour[Object.keys(G.byKey).find(k => G.byKey[k] === c.id)]}</div>` : '')).join('')}
     <div class="sh">Republics &amp; the Papacy <small>(elected)</small></div>${reps.map(row).join('')}
     <div class="sh">How to play</div><p class="howto">Kingdoms pass from parent to child; when your ruler dies you continue as the heir. Republics and the Papacy elect their leaders instead — fund campaigns, bribe electors, smear rivals or rig the vote, at home or abroad. Marry your kin into other houses for alliances, press claims, keep your vassals loyal.</p>`;
-  $('#start').classList.remove('hidden');
+  $('#start').classList.remove('hidden', 'min');
 }
+// ---- choosing a ruler before the game starts: a pinned confirm bar that is always visible
+function selectStart(c) {
+  if (!c) return;
+  UI.pick = c.id;
+  const R = G.realms.get(topOf(c).id), p = P()[c.capital];
+  if (p) flyTo(p.lat, p.lon, Math.max(VIEW.R / VIEW.baseR, 2));
+  VIEW.selRealm = topOf(c).id; VIEW.dirty = true;
+  $('#pickbar').innerHTML = `<div class="pk-por">${portrait(c, 54)}</div><div class="pk-info"><b>${styledName(c)}${c.dyn >= 0 ? ' ' + G.dyns[c.dyn].name : ''}</b><small>${realmTitle(c)}${c.liege >= 0 ? ' · vassal of ' + C(c.liege).name : ''} · age ${age(c)} · ${R ? R.provs.length : c.holdings.length} counties</small></div>
+    <div class="pk-btns"><button class="pk-play" data-act="play" data-id="${c.id}">▶ Play as ${esc(c.name)}</button><button data-pickinfo="${c.id}">Details</button><button class="pk-x" data-pickclose aria-label="Cancel">✕</button></div>`;
+  $('#pickbar').classList.remove('hidden');
+  if (window.innerWidth < 760) $('#start').classList.add('min');
+}
+function clearPick() { UI.pick = null; $('#pickbar').classList.add('hidden'); }
 function startAs(c) {
   G.started = true; G.player = c.id; G.playerDyn = c.dyn; UI.chooseMode = false;
-  $('#start').classList.add('hidden');
+  G.stats = { from: G.t, rulers: [{ id: c.id, from: G.t }], peak: G.realms.get(topOf(c).id)?.provs.length || 0, won: 0, lost: 0, white: 0 };
+  clearPick(); $('#start').classList.add('hidden');
+  setTimeout(showFirstSteps, 1200);
   addLog(`You take up the mantle of ${fullName(c)}, ${realmTitle(c)}.`, [c.id], 'good');
   const p = P()[c.capital]; flyTo(p.lat, p.lon, 3);
   setSpeed(0);
@@ -463,11 +492,17 @@ function startAs(c) {
   refreshUI(); renderLog();
   $('#bottombar .go').textContent = 'Return to my Realm';
 }
-function onPlayerSucceeded(old, heir) { setTimeout(() => { modal(`<div class="ev-icon">⚱</div><h2>The ${titleOf(old)} is Dead</h2><div class="succ">${portrait(old, 90)}<span>➜</span>${portrait(heir, 90)}</div><p class="ev-text">${fullName(old)} has died ${deathText(old.deathCause)}, at the age of ${age(old)}. The realm now passes to ${fullName(heir)}, aged ${age(heir)}.</p><div class="ev-opts"><button data-close><span>Long live the ${titleOf(heir)}!</span></button></div>`, 'event'); setSpeed(0); }, 10); }
-function onGameOver(msg) { setTimeout(() => { modal(`<div class="ev-icon">⚰</div><h2>The End of a Dynasty</h2><p class="ev-text">${msg}</p><p class="ev-text">Your house endured until ${yearOf(G.t)}.</p><div class="ev-opts"><button onclick="location.reload()"><span>Begin a new chronicle</span></button></div>`, 'event'); setSpeed(0); }, 10); }
+function onPlayerSucceeded(old, heir) { if (G.stats) G.stats.rulers.push({ id: heir.id, from: G.t }); sfx('death'); setTimeout(() => { modal(`<div class="ev-icon">⚱</div><h2>The ${titleOf(old)} is Dead</h2><div class="succ">${portrait(old, 90)}<span>➜</span>${portrait(heir, 90)}</div><p class="ev-text">${fullName(old)} has died ${deathText(old.deathCause)}, at the age of ${age(old)}. The realm now passes to ${fullName(heir)}, aged ${age(heir)}.</p><div class="ev-opts"><button data-close><span>Long live the ${titleOf(heir)}!</span></button></div>`, 'event'); setSpeed(0); }, 10); }
+function onGameOver(msg) {
+  const s = G.stats || { from: 0, rulers: [], peak: 0, won: 0, lost: 0 };
+  setTimeout(() => { modal(`<div class="ev-icon">⚰</div><h2>${yearOf(G.t) >= 1454 ? 'The End of an Age' : 'The End of a Dynasty'}</h2><p class="ev-text">${msg}</p>
+    <div class="summary"><div><b>${yearOf(G.t) - yearOf(s.from)}</b><span>years ruled</span></div><div><b>${s.rulers.length}</b><span>rulers</span></div><div><b>${s.peak}</b><span>counties at its height</span></div><div><b>${s.won}–${s.lost}</b><span>wars won–lost</span></div></div>
+    <div class="ev-opts"><button onclick="location.reload()"><span>Begin a new chronicle</span></button></div>`, 'event'); setSpeed(0); }, 10);
+}
+function onWarEnded(w, result, side) { if (!G.stats) return; if (result === 'white') G.stats.white++; else if (result === side) { G.stats.won++; sfx('good'); } else G.stats.lost++; }
 function onPlayerWar(w) { if (w.def === playerTop().id) { setSpeed(0); showToast(`<b>War!</b> ${C(w.att).name} has declared ${w.name} on you.`, 'war'); } }
 
-function setSpeed(s) { UI.speed = s; renderHUD(); }
+function setSpeed(s) { UI.speed = s; renderHUD(); $('#paused').classList.toggle('hidden', !(G.started && !G.over && s === 0 && !UI.modal)); }
 function setSpeedQuiet(s) { if (UI.speed !== s) { UI.resumeSpeed = UI.speed; UI.speed = s; renderHUD(); } }
 
 // ---------------------------------------------------------------- input glue
@@ -497,16 +532,24 @@ function clickAt(x, y) {
   if (pid < 0) { closePanel(); return; }
   VIEW.selProv = pid; VIEW.selRealm = G.realmOf[pid]; VIEW.dirty = true;
   const p = P()[pid];
-  if (!G.started && p.holder >= 0) openPanel('char', G.realmOf[pid]);
+  if (!G.started && p.holder >= 0) selectStart(C(G.realmOf[pid]));
+  else if (!G.started) { closePanel(); showToast('No one rules here. Choose a coloured realm.', 'info'); }
   else openPanel('prov', pid);
 }
 function dblAt(x, y) { const ll = screenToLatLon(x, y); if (ll) flyTo(ll.lat, ll.lon, Math.max(VIEW.R / VIEW.baseR * 1.6, 2.5)); }
 
 function initUI() {
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-tamper],[data-char],[data-prov],[data-war],[data-act],[data-speed],[data-evopt],[data-close],[data-marry],[data-cb],[data-grant],[data-mode],[data-fly],#btn-ledger,#btn-globe,#btn-help,#btn-dec,[data-dec],[data-menu],.go,.closex');
+    const t = e.target.closest('[data-tamper],[data-char],[data-prov],[data-war],[data-act],[data-speed],[data-evopt],[data-close],[data-marry],[data-cb],[data-grant],[data-mode],[data-fly],#btn-ledger,#btn-globe,#btn-help,#btn-dec,[data-dec],[data-menu],[data-pick],[data-pickinfo],[data-pickclose],[data-startmin],[data-starttab],[data-alert],[data-snd],.go,.closex');
     if (!t) return;
     if (t.dataset.speed != null) { setSpeed(+t.dataset.speed); return; }
+    if (t.dataset.pick) { selectStart(C(+t.dataset.pick)); return; }
+    if (t.dataset.pickinfo) { openPanel('char', +t.dataset.pickinfo); if (window.innerWidth < 760) $('#start').classList.add('min'); return; }
+    if (t.dataset.pickclose != null) { clearPick(); closePanel(); return; }
+    if (t.dataset.startmin != null) { $('#start').classList.add('min'); return; }
+    if (t.dataset.starttab != null) { $('#start').classList.remove('min'); return; }
+    if (t.dataset.alert) { runAlert(t.dataset.alert); return; }
+    if (t.dataset.snd != null) { setSound(!SND.on); showMenu(); return; }
     if (t.dataset.mode) { VIEW.mode = t.dataset.mode; document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === VIEW.mode)); rebuildOverlay(); return; }
     if (t.dataset.evopt != null) { const ev = UI.currentEvent; const res = ev.options[+t.dataset.evopt].run(); closeModal(); if (res) showToast(res, 'info'); if (G.dirty) refreshRealms(); refreshUI(); return; }
     if (t.dataset.close != null) { closeModal(); return; }
@@ -539,7 +582,8 @@ function initUI() {
     if (e.target.tagName === 'INPUT') return;
     if (e.code === 'Space') { e.preventDefault(); if (G.started) setSpeed(UI.speed ? 0 : (UI.lastSpeed || 2)); if (UI.speed) UI.lastSpeed = UI.speed; }
     else if (/^Digit[1-4]$/.test(e.code) && G.started) { setSpeed(+e.code.slice(5)); UI.lastSpeed = UI.speed; }
-    else if (e.key === 'Escape') { if (UI.modal) { if (!$('#modal').classList.contains('event')) closeModal(); } else closePanel(); }
+    else if (e.key === 'Escape') { if (UI.modal) { if (!$('#modal').classList.contains('event')) closeModal(); } else if (!G.started && UI.pick != null) clearPick(); else closePanel(); }
+    else if (e.key === 'Enter' && !G.started && UI.pick != null && !UI.modal) startAs(C(UI.pick));
     else if (e.key === 'g' || e.key === 'G') $('.go').click();
   });
   initInput(hoverAt, clickAt, dblAt);
@@ -562,4 +606,73 @@ function gameLoop(ts) {
   }
   if (G.started && !UI.modal && G.pendingEvents.length) showEvent(G.pendingEvents.shift());
   requestAnimationFrame(gameLoop);
+}
+
+// ---------------------------------------------------------------- alerts: things that need the player's attention
+function computeAlerts() {
+  if (!G.started || G.over) return [];
+  const pc = playerChar(); if (!isRuler(pc)) return [];
+  const out = [], pt = topOf(pc);
+  const heir = (pc.gov || 'monarchy') === 'monarchy' ? heirsOf(pc)[0] : null;
+  if (pc.spouse == null && age(pc) >= 16 && !pc.celibate) out.push({ id: 'wed', icon: '💍', tip: 'You are unmarried. Without children your line may end.', act: () => findSpouse(pc) });
+  if (heir && heir.host === pc.id && heir.spouse == null && age(heir) >= 16 && !heir.celibate) out.push({ id: 'heirwed', icon: '♥', tip: `Your heir ${heir.name} is unmarried. Find a match.`, act: () => findSpouse(heir) });
+  if ((pc.gov || 'monarchy') === 'monarchy' && !heirsOf(pc).length) out.push({ id: 'noheir', icon: '⚠', tip: 'You have no heir! If you die now, your house loses everything.', act: () => openPanel('char', pc.id), bad: 1 });
+  const angry = vassalsOf(pc).filter(v => op(v, pc) < -20);
+  if (angry.length) out.push({ id: 'vassals', icon: '☹', tip: `${angry.length} unhappy vassal${angry.length > 1 ? 's' : ''}: ${angry.map(v => v.name).join(', ')}. They may revolt.`, act: () => openPanel('char', angry[0].id), bad: 1 });
+  const pr = canProclaim(pc); if (pr && pr.ok) out.push({ id: 'proclaim', icon: '♛', tip: `You can proclaim the ${TIERS[pr.tier].name}!`, act: () => openPanel('decisions') });
+  const ready = pc.liege < 0 && !atWar(pc.id) ? [...new Set(pc.claims.map(p => G.realmOf[p]).filter(r => r >= 0 && r !== pt.id))] : [];
+  if (ready.length) out.push({ id: 'claims', icon: '⚔', tip: `You hold claims you can press against ${ready.map(r => C(r).title).join(', ')}.`, act: () => openPanel('char', ready[0]) });
+  for (const w of G.wars) { const sd = sideOf(w, pt.id); if (!sd || (w.att !== pt.id && w.def !== pt.id)) continue; const sc = sd === 'att' ? w.score : -w.score; if (sc >= 75) out.push({ id: 'win' + w.id, icon: '⚑', tip: `You can enforce your demands in the ${w.name} (${sc}%).`, act: () => openPanel('war', w.id) }); else if (sc <= -60) out.push({ id: 'lose' + w.id, icon: '⚑', tip: `You are losing the ${w.name} (${sc}%). Consider peace or mercenaries.`, act: () => openPanel('war', w.id), bad: 1 }); }
+  if (pc.gold < 0) out.push({ id: 'debt', icon: '¤', tip: 'Your treasury is in debt.', act: () => openPanel('ledger'), bad: 1 });
+  if (pc.holdings.length > demesneLimit(pc) + 1) out.push({ id: 'demesne', icon: '▦', tip: 'You hold too many counties yourself. Grant some to courtiers.', act: () => openPanel('ledger') });
+  const rp = repOf(pc); if (rp && rp.next != null && rp.next - now() <= 12) out.push({ id: 'elect', icon: '⚖', tip: `An election is due in ${dateStr(rp.next)}.`, act: () => openPanel('ledger') });
+  if (!pc.claimJob && !atWar(pc.id) && pc.liege < 0 && pc.gold > 120 && !ready.length) out.push({ id: 'idle', icon: '✎', tip: 'Your chancellor is idle. Open a neighbouring county and fabricate a claim.', act: () => { const nb = neighborsOfRealm(pt.id); if (nb.length) { const b = borderProvs(pt.id, nb[0]); if (b.length) { const p = P()[b[0]]; flyTo(p.lat, p.lon); openPanel('prov', b[0]); } } } });
+  if (DECISIONS.some(d => decisionState(d, pc).ok) && pc.gold > 150) out.push({ id: 'dec', icon: '⚜', tip: 'You can afford a decision: feasts, pilgrimages, tournaments…', act: () => openPanel('decisions') });
+  return out;
+}
+let ALERTS = [];
+function renderAlerts() {
+  ALERTS = computeAlerts();
+  $('#alerts').innerHTML = ALERTS.map(a => `<button class="alert ${a.bad ? 'bad' : ''}" data-alert="${a.id}" data-tip="${esc(a.tip)}" aria-label="${esc(a.tip)}">${a.icon}</button>`).join('');
+}
+function runAlert(id) { const a = ALERTS.find(x => x.id === id); if (a) a.act(); }
+
+// ---------------------------------------------------------------- first steps
+function showFirstSteps() {
+  let seen = false; try { seen = localStorage.getItem('cas-first-steps') === '1'; } catch (e) {}
+  if (seen || UI.modal) return;
+  try { localStorage.setItem('cas-first-steps', '1'); } catch (e) {}
+  const pc = playerChar();
+  modal(`<div class="ev-icon">✒</div><h2>Your First Steps</h2><div class="steps">
+    <p><b>1. Time is paused.</b> Press ▶ at the top right (or Space) to let the months pass. ▶▶▶ runs faster.</p>
+    <p><b>2. Secure your line.</b> ${pc.celibate ? 'As a churchman you have no heirs: your successor will be elected.' : 'Marry, have children, and marry them into strong houses: in-laws become allies who join your wars.'}</p>
+    <p><b>3. Watch the icons</b> that appear at the top of the screen: they flag unhappy vassals, ready claims, wars you can win and more. Tap one to act.</p>
+    <p><b>4. Grow.</b> Open a neighbouring county and <i>Fabricate a Claim</i>, then declare war from its ruler's panel. Decisions (⚜) and the Ledger (✉) hold the rest.</p>
+    <p><b>5. History moves on without you.</b> Other realms follow their real paths, from the Norman Conquest to the Mongols, unless you change it.</p></div>
+    <div class="ev-opts"><button data-close><span>Begin</span></button></div>`, 'event');
+}
+
+// ---------------------------------------------------------------- sound (small synthesised cues; off by default on first visit? no: on, quiet)
+const SND = { on: true, ctx: null };
+try { SND.on = localStorage.getItem('cas-sound') !== '0'; } catch (e) {}
+function setSound(on) { SND.on = on; try { localStorage.setItem('cas-sound', on ? '1' : '0'); } catch (e) {} if (on) sfx('good'); }
+function audio() {
+  if (!SND.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; try { SND.ctx = new A(); } catch (e) { return null; } }
+  if (SND.ctx.state === 'suspended') SND.ctx.resume().catch(() => {});
+  return SND.ctx;
+}
+document.addEventListener('pointerdown', () => { if (SND.on) audio(); }, { once: true });
+function tone(ctx, freq, at, dur, type = 'sine', vol = 0.06) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, ctx.currentTime + at); g.gain.linearRampToValueAtTime(vol, ctx.currentTime + at + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + dur);
+  o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + dur + 0.05);
+}
+function sfx(kind) {
+  if (!SND.on) return; const ctx = SND.ctx && audio(); if (!ctx) return;
+  const cue = { event: [[523, 0, 1.2, 'triangle'], [784, 0.02, 1.0, 'sine']], good: [[523, 0, 0.3, 'triangle'], [659, 0.12, 0.3, 'triangle'], [784, 0.24, 0.5, 'triangle']],
+    bad: [[330, 0, 0.5, 'triangle'], [262, 0.18, 0.7, 'triangle']], war: [[110, 0, 0.5, 'sawtooth', 0.04], [110, 0.25, 0.5, 'sawtooth', 0.04], [147, 0.5, 0.9, 'sawtooth', 0.05]],
+    death: [[196, 0, 2.2, 'sine', 0.07], [98, 0, 2.2, 'sine', 0.05]], family: [[880, 0, 0.6, 'sine', 0.04], [1175, 0.1, 0.7, 'sine', 0.04]], hist: [[392, 0, 0.8, 'triangle'], [587, 0.15, 0.9, 'triangle']] }[kind];
+  if (cue) for (const [f, at, d, ty, v] of cue) tone(ctx, f, at, d, ty, v);
 }

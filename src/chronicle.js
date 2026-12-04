@@ -21,7 +21,8 @@ function hr(key) {
   let best = null; for (const c of G.chars) if (c.hkeys && c.hkeys.includes(key) && isRuler(c) && (!best || (best.liege >= 0 && c.liege < 0))) best = c;
   return best;
 }
-const isPlayerRealm = c => G.started && G.player >= 0 && c && topOf(c).id === playerTop().id;
+// The player controls their own ruler and that ruler's vassals, not their liege's whole kingdom.
+const isPlayerRealm = c => G.started && G.player >= 0 && !!c && underAny(c, new Set([G.player]));
 const holderTop = pid => P()[pid].holder >= 0 ? topOf(C(P()[pid].holder)) : null;
 function histLog(text, ids = [], forceToast = false) { addLog(text, ids, 'hist', forceToast || ids.some(id => isPlayerRealm(C(id)))); }
 
@@ -95,7 +96,7 @@ function eligibleProvs(e) {
   if (e.onlyFrom && !from) return [];
   return [...new Set(e.places.map(placeProv).filter(p => p >= 0))].filter(p => {
     const t = holderTop(p); if (!t) return true;
-    if (pt && t.id === pt.id) return false;
+    if (isPlayerRealm(C(P()[p].holder))) return false;
     if (from && topOf(from).id !== t.id) return false;
     if (e.onlyFaith && FAITHS[C(P()[p].holder).faith].family !== e.onlyFaith) return false;
     return true;
@@ -110,7 +111,7 @@ const HIST_RUN = {
   war(e) {
     const a = [].concat(e.att).map(hr).find(Boolean); if (!a) { histWhy = 'no attacker'; return 'lapse'; }
     if (isPlayerRealm(a)) {
-      histWhy = 'player realm'; if (!G.hist.hinted?.[e.id]) { (G.hist.hinted = G.hist.hinted || {})[e.id] = 1; histLog(`History stirs: around now, ${realmTitle(topOf(a))} would have launched the ${e.name}.`, [a.id]); } return 'lapse'; }
+      histWhy = 'player realm'; if (!G.hist.hinted?.[e.id]) { (G.hist.hinted = G.hist.hinted || {})[e.id] = 1; histLog(`History stirs: around now, the ${realmTitle(a)} would have launched the ${e.name}. The choice is yours.`, [a.id]); } return 'lapse'; }
     const top = topOf(a);
     if (e.cb === 'throne') {
       const d = hr(e.def); if (!d) return 'lapse';

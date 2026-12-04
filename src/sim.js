@@ -797,6 +797,7 @@ function endWar(w, result, note) {
   } else text = note || `${fullName(A)} and ${fullName(D)} have made a white peace.`;
   if (alive(A) && alive(D)) G.truce.set(truceKey(topOf(A).id, topOf(D).id), now() + 60);
   if (w.crusade || w.onWin || w.onLose) runWarHooks(w, result);
+  if (G.started && [w.att, w.def, ...w.attAllies, ...w.defAllies].includes(playerTop().id) && typeof onWarEnded === 'function') onWarEnded(w, result, sideOf(w, playerTop().id));
   const pl = [w.att, w.def, ...w.attAllies, ...w.defAllies].includes(playerTop().id);
   if (pl || realmAdjacent(playerTop().id, w.att) || realmAdjacent(playerTop().id, w.def)) addLog(text, [w.att, w.def], result === 'white' ? 'info' : (pl ? ((result === 'att') === (sideOf(w, playerTop().id) === 'att') ? 'good' : 'bad') : 'war'), pl);
   G.dirty = true;
